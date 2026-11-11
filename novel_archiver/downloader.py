@@ -348,19 +348,34 @@ class DownloadResolver:
             return re.compile(r"[.]html$")
 
     def _scraper_chapter_soup(self, detail_url: str, values: dict, soup: BeautifulSoup) -> BeautifulSoup:
-        """Some mirror sites keep the chapter catalog on a separate URL (e.g. kenshu's
-        /xiaoshuo/<id>/0/ page) instead of on the detail page. When catalog_url_suffix
-        is configured, fetch detail_url + suffix and use ITS link structure as the
-        chapter list for both counting and scraping."""
+        """Fetch an optional separate catalog, following its configured page links.
+
+        A file suffix such as index_1.html must not gain a trailing slash; a directory
+        suffix such as 0/ keeps its slash. Fail closed if the configured page limit is
+        reached while another catalog page is still advertised.
+        """
         suffix = values.get("catalog_url_suffix") or ""
         if not suffix:
             return soup
-        catalog_url = detail_url.rstrip("/") + "/" + suffix.strip("/") + "/"
-        html = self.http.get_text(catalog_url)
-        catalog_soup = BeautifulSoup(html, "html.parser")
-        for tag in catalog_soup.find_all(["script", "style"]):
-            tag.decompose()
-        return catalog_soup
+        catalog_url = absolute_url(suffix, detail_url.rstrip("/") + "/")
+        next_selector = values.get("catalog_next_selector") or ""
+        max_pages = max(1, int(values.get("max_catalog_pages", 30) or 30))
+        visited: set[str] = set()
+        page_soups: list[BeautifulSoup] = []
+        while catalog_url and catalog_url not in visited:
+            if len(page_soups) >= max_pages:
+                raise RuntimeError(f"章节目录超过 {max_pages} 页，拒绝截断抓取")
+            visited.add(catalog_url)
+            page = BeautifulSoup(self.http.get_text(catalog_url), "html.parser")
+            for tag in page.find_all(["script", "style"]):
+                tag.decompose()
+            page_soups.append(page)
+            next_link = page.select_one(next_selector) if next_selector else None
+            href = next_link.get("href") if next_link else None
+            catalog_url = absolute_url(href, catalog_url) if href else ""
+        if len(page_soups) == 1:
+            return page_soups[0]
+        return BeautifulSoup("\n".join(str(page) for page in page_soups), "html.parser")
 
     def _resolve_chapter_scraper(
         self,
@@ -469,9 +484,9 @@ class DownloadResolver:
             values.get("chapter_list_selector") or "ul.row a[href$='.html']"
         )
         href_regex = self._scraper_chapter_href_regex(values)
-        chapter_count = len(
-            [a for a in chapter_links if href_regex.search(a.get("href") or "")]
-        )
+        chapter_count = len({
+            a.get("href") for a in chapter_links if href_regex.search(a.get("href") or "")
+        })
         min_chapters = int(values.get("min_chapters", 20) or 20)
         if chapter_count < min_chapters:
             return None
@@ -524,12 +539,17 @@ class DownloadResolver:
         link_selector = values.get("chapter_list_selector") or "ul.row a[href$='.html']"
         href_regex = self._scraper_chapter_href_regex(values)
         chapters: list[tuple[str, str]] = []
+        seen_chapters: set[str] = set()
         for a in chapter_soup.select(link_selector):
             href = a.get("href")
             if not href or not href_regex.search(href):
                 continue
+            chapter_url = absolute_url(href, book.detail_url)
+            if chapter_url in seen_chapters:
+                continue
+            seen_chapters.add(chapter_url)
             chapters.append(
-                (a.get_text(" ", strip=True) or f"第{len(chapters) + 1}章", absolute_url(href, book.detail_url))
+                (a.get_text(" ", strip=True) or f"第{len(chapters) + 1}章", chapter_url)
             )
         if not chapters:
             return None
