@@ -39,18 +39,62 @@ function build(spec, path) {
   fig.innerHTML = `<figcaption>${spec.label} · ${path}</figcaption>`;
   const f = document.createElement('iframe');
   f.width = spec.w; f.height = spec.h;
-  f.src = path;
   f.title = spec.label;
   fig.appendChild(f);
   frames.appendChild(fig);
+  f.src = path;
   return f;
 }
 
+function waitForApp(f, timeoutMs = 25000) {
+  const started = Date.now();
+  return new Promise((resolve) => {
+    const tick = () => {
+      let doc = null;
+      try { doc = f.contentDocument; } catch { doc = null; }
+      const ready = doc && doc.querySelector('#app') && doc.querySelector('#app').childElementCount > 0;
+      if (ready) { setTimeout(() => resolve(true), 800); return; }
+      if (Date.now() - started > timeoutMs) { resolve(false); return; }
+      setTimeout(tick, 150);
+    };
+    tick();
+  });
+}
+
 const path = new URLSearchParams(location.search).get('path') || '/';
-const loaded = SPECS.map((spec) => new Promise((resolve) => {
+const loaded = SPECS.map(async (spec) => {
   const f = build(spec, path);
-  f.addEventListener('load', () => setTimeout(() => resolve({spec, f}), 900));
-}));
+  const ok = await waitForApp(f);
+  return ok ? {spec, f} : null;
+});
+
+const PROBES = [
+  '.search-hint', '.search-hint em', '.hero-shelf', '.browse-filters', '.channel-tabs button',
+  '.genre-tabs button', '.section-heading h2', '.section-heading .compact', '.book-title',
+  '.book-tags span', 'footer a', '.mobile-nav .nav-item', '.reader-topbar', '.reader-settings',
+];
+
+function probeStyles(spec, f) {
+  const doc = f.contentDocument;
+  const win = f.contentWindow;
+  const rows = [];
+  for (const sel of PROBES) {
+    const el = doc.querySelector(sel);
+    if (!el) continue;
+    const cs = win.getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    rows.push(`${sel} → ${Math.round(r.width)}x${Math.round(r.height)} @${Math.round(r.left)},${Math.round(r.top)} font=${cs.fontSize} color=${cs.color} bg=${cs.backgroundColor}`);
+  }
+  log(`[${spec.label}] computed`);
+  for (const row of rows) log('  ' + row);
+  const hint = doc.querySelector('.search-hint');
+  const note = doc.querySelector('.search-hint em');
+  if (hint && note) {
+    const hb = hint.getBoundingClientRect();
+    const nb = note.getBoundingClientRect();
+    log(`  hint same-line=${Math.abs(nb.top - hb.top) < 6} noteTop=${Math.round(nb.top)} hintTop=${Math.round(hb.top)}`);
+  }
+}
 
 function measure(spec, f) {
   const doc = f.contentDocument;
@@ -81,8 +125,15 @@ function measure(spec, f) {
 }
 
 (async () => {
-  const results = await Promise.all(loaded);
-  for (const {spec, f} of results) measure(spec, f);
+  const results = await Promise.all(loaded.map((p) => Promise.race([
+    p,
+    new Promise((resolve) => setTimeout(() => resolve(null), 28000)),
+  ])));
+  for (const item of results) {
+    if (!item) { log('TIMEOUT waiting for one frame'); continue; }
+    try { measure(item.spec, item.f); probeStyles(item.spec, item.f); }
+    catch (error) { log(`MEASURE_ERROR ${item.spec.label}: ${error.message}`); }
+  }
   window.__shiyeReady = true;
   log('READY');
 })().catch((error) => { log('HARNESS_ERROR ' + error.message); window.__shiyeReady = true; });
