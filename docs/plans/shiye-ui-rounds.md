@@ -246,3 +246,25 @@
 
 另外单手势隔离探针 `drag-next`（0%→4%）与 `drag-back`（点「→」到 4% 后右拖 → 0%）单独复现同一结论。
 `node --test` 37 项全绿。
+
+## 第 19 轮
+
+**跨章翻页**（探针 `chapters` 相位，390 视口）：在第一章内连点「→」13 次，位置 `0% → 4% → … → 53%`；
+第 14 次点击越过末页，自动进入下一章并显示 `56% · 2/53章`（`jumpChapter(1)` 生效）。
+随后「←」回到 `56% · 1/53章`（落在第一章末页，百分比与章节号一致），再「←」到 `48% · 1/53章`。
+即：章内逐页、跨章自动接续、往回跨章落到上一章末页，三条都对。
+
+**减少动态**：原来只在 `PageFlip` 初始化时读一次 `matchMedia`，探针无法在 iframe 里模拟系统偏好。
+为了能验证，`reader.js` 加了一个**只在开发态生效**的钩子：
+`reducedMotion() = matchMedia('(prefers-reduced-motion: reduce)').matches || (import.meta.env.DEV && url.has('reduce'))`，
+`flippingTime` 与 `motion()` 都改用它。生产构建里 `import.meta.env.DEV` 为 false，行为与之前完全一致。
+
+实测（探针 `normal` / `reduced` 两相位，同一本书同一起点 `0% · 1/53章`）：
+- 正常：点「→」到位置更新 **465 ms**；
+- 减少动态（`/?reduce=1`）：**51 ms**，同样从 `0%` 到 `4%`。
+即“减少动态”只是压缩动画时长，翻页结果一致，不会出现少翻或翻不动。
+
+另外核对了 `style.css` 第 11 行的全局 reduce 规则（动画/过渡/`scroll-behavior` 全关）与第 41 行的
+`.paper-turning-back>.paper-body{filter:none}`（纸背不做模糊），两者都只在 reduce 媒体查询内生效。
+
+边界：`/?reduce=1` 只是开发态测试钩子，不等于真实系统偏好；真机开关系统“减弱动态效果”仍未实测。

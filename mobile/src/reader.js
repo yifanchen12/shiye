@@ -2,6 +2,7 @@ import {PageFlip} from 'page-flip';
 import {getText,saveProgress,getSetting,setSetting} from './storage.js';
 import {splitChapters,chapterAt,escapeHTML} from './core.js';
 import {readingMode,pageAtOffset,paperBackEffect} from './reader-effects.js';
+const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||(import.meta.env.DEV&&new URLSearchParams(location.search).has('reduce'));
 
 export const THEMES=[
   {id:'paper',name:'米色',background:'#f5f1e8',ink:'#242522'},
@@ -79,7 +80,7 @@ export class Reader{
       const track=()=>{clearTimeout(this.scrollTimer);this.scrollTimer=setTimeout(()=>{if(this.viewport!==host)return;const page=Math.max(0,Math.min(this.pages.length-1,Math.round(host.scrollLeft/width)));if(page!==this.page){this.page=page;this.offset=this.pages[page].start;}this.updatePosition();this.persist();},100);};
       host.addEventListener('scroll',track,{passive:true});this.bindSlideDrag(host,width);this.bindBoundaryGesture(host,width);
     }else{
-      this.flip=new PageFlip(host,{width,height,size:'fixed',usePortrait:true,autoSize:false,drawShadow:true,maxShadowOpacity:.46,flippingTime:matchMedia('(prefers-reduced-motion: reduce)').matches?1:620,startPage:this.page,showCover:false,showPageCorners:false,mobileScrollSupport:false,swipeDistance:28,disableFlipByClick:true});
+      this.flip=new PageFlip(host,{width,height,size:'fixed',usePortrait:true,autoSize:false,drawShadow:true,maxShadowOpacity:.46,flippingTime:reducedMotion()?1:620,startPage:this.page,showCover:false,showPageCorners:false,mobileScrollSupport:false,swipeDistance:28,disableFlipByClick:true});
       this.effectCleanup=paperBackEffect(this.flip,host);
       let restoring=true;
       this.flip.on('flip',e=>{this.page=e.data;if(!restoring){this.offset=this.pages[e.data]?.start??this.offset;this.persist();}this.updatePosition();});this.flip.loadFromHTML(elements);restoring=false;this.bindBoundaryGesture(host,width);
@@ -172,7 +173,7 @@ export class Reader{
     if(this.currentPage()===0){this.jumpChapter(-1,true);return;}
     if(this.flip)this.flipBackward();else this.viewport.scrollTo({left:(this.currentPage()-1)*this.viewport.clientWidth,behavior:this.motion()});
   }
-  motion(){return matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';}
+  motion(){return reducedMotion()?'auto':'smooth';}
   persist(){return saveProgress(this.book.id,this.offset).catch(this.onError);}
   async close(){++this.generation;clearTimeout(this.resizeTimer);this.capturePosition();await this.persist();this.destroyView();this.root?.remove();document.body.classList.remove('reading');document.removeEventListener('keydown',this.keyHandler);window.removeEventListener('resize',this.resizeHandler);document.removeEventListener('visibilitychange',this.hideHandler);this.onClose();}
 }

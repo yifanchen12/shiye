@@ -176,7 +176,8 @@ function releaseAt(doc, direction, fraction = 0.5) {
 (async () => {
   try {
     await seed();
-    frame.contentWindow.location.reload();
+    frame.contentWindow.location.replace(phase === 'reduced' ? '/?reduce=1' : '/');
+    await sleep(300);
     const doc = await waitFor(() => frame.contentDocument && frame.contentDocument.querySelector('#app')?.childElementCount > 0 && frame.contentDocument);
     await sleep(900);
     const opened = await openReader();
@@ -202,6 +203,42 @@ function releaseAt(doc, direction, fraction = 0.5) {
       await sleep(2000);
       log('pointer: after drag 20px (should not move) pos=' + position(rdoc));
       log('READY phase=pointer');
+      return;
+    }
+    if (phase === 'reduced' || phase === 'normal') {
+      const nextBtn = rdoc.querySelector('[data-reader="next"]');
+      const before = position(rdoc);
+      const started = performance.now();
+      if (nextBtn) nextBtn.click();
+      let elapsed = null;
+      for (let i = 0; i < 60; i += 1) {
+        await sleep(50);
+        if (position(rdoc) !== before) { elapsed = Math.round(performance.now() - started); break; }
+      }
+      log(`${phase}: flip took ${elapsed} ms (before=${before} after=${position(rdoc)})`);
+      log('READY phase=' + phase);
+      return;
+    }
+    if (phase === 'chapters') {
+      const nextBtn = rdoc.querySelector('[data-reader="next"]');
+      const prevBtn = rdoc.querySelector('[data-reader="prev"]');
+      let last = position(rdoc);
+      log('chapters: start pos=' + last);
+      for (let i = 1; i <= 16; i += 1) {
+        if (nextBtn) nextBtn.click();
+        await sleep(900);
+        const now = position(rdoc);
+        if (now !== last) { log(`chapters: next #${i} pos=${now}`); last = now; }
+        if (now.includes('2/') || now.includes('3/')) break;
+      }
+      log('chapters: reached pos=' + position(rdoc));
+      if (prevBtn) prevBtn.click();
+      await sleep(1000);
+      log('chapters: after prev #1 pos=' + position(rdoc));
+      if (prevBtn) prevBtn.click();
+      await sleep(1000);
+      log('chapters: after prev #2 pos=' + position(rdoc));
+      log('READY phase=chapters');
       return;
     }
     if (phase === 'drag-next' || phase === 'drag-back') {
