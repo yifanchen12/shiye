@@ -29,6 +29,7 @@ const SPECS = [
   {label: '375x667 (iPhone 8)', w: 375, h: 667},
   {label: '390x844 (iPhone 14)', w: 390, h: 844},
 ];
+if (location.search.includes('desk')) SPECS.push({label: '900x700 (桌面)', w: 900, h: 700});
 const frames = document.getElementById('frames');
 const report = document.getElementById('report');
 const log = (...parts) => { const line = parts.join(' '); report.textContent += line + '\n'; console.log(line); };
@@ -120,6 +121,31 @@ function stressGenreRow(spec, f) {
   log(`[${spec.label}] genre-row reset: scrollWidth=${row.scrollWidth} pageOverflow=${doc.documentElement.scrollWidth - doc.documentElement.clientWidth}`);
 }
 
+function probePaper(spec, f) {
+  const doc = f.contentDocument;
+  const paper = doc.querySelector('.paper-front');
+  const note = doc.querySelector('.paper-front > span');
+  const strong = doc.querySelector('.paper-front strong');
+  if (!paper || !note) { log(`[${spec.label}] paper-front: absent`); return; }
+  const cs = f.contentWindow.getComputedStyle(paper);
+  const padTop = parseFloat(cs.paddingTop) || 0;
+  const padBottom = parseFloat(cs.paddingBottom) || 0;
+  // The sheet is rotated 12deg, so bounding rects of its children no longer line up with
+  // the sheet edges. Measure once with the rotation removed, then put it back.
+  const original = paper.style.transform;
+  paper.style.transform = 'none';
+  const pr = paper.getBoundingClientRect();
+  const nr = note.getBoundingClientRect();
+  const sr = strong ? strong.getBoundingClientRect() : null;
+  paper.style.transform = original;
+  const contentBottom = pr.bottom - padBottom;
+  const overflow = nr.bottom - contentBottom;
+  log(`[${spec.label}] paper ${Math.round(pr.width)}x${Math.round(pr.height)} pad=${padTop}/${padBottom}`
+    + ` note=${Math.round(nr.width)}x${Math.round(nr.height)} overflow=${overflow.toFixed(1)}px fits=${overflow <= 0.5}`
+    + (sr ? ` strongH=${Math.round(sr.height)}` : '')
+    + ` contentH=${Math.round(nr.bottom - pr.top - padTop)} inner=${Math.round(pr.height - padTop - padBottom)}`);
+}
+
 function measure(spec, f) {
   const doc = f.contentDocument;
   const win = f.contentWindow;
@@ -155,7 +181,7 @@ function measure(spec, f) {
   ])));
   for (const item of results) {
     if (!item) { log('TIMEOUT waiting for one frame'); continue; }
-    try { measure(item.spec, item.f); stressGenreRow(item.spec, item.f); probeStyles(item.spec, item.f); }
+    try { measure(item.spec, item.f); stressGenreRow(item.spec, item.f); probePaper(item.spec, item.f); probeStyles(item.spec, item.f); }
     catch (error) { log(`MEASURE_ERROR ${item.spec.label}: ${error.message}`); }
   }
   window.__shiyeReady = true;

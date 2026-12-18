@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>拾页 · Hero 纸页样张（开发用，不随包发布）</title>
+<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/shell.css">
+</head>
+<body>
+<!-- 静态样张：复刻 main.js 里 Hero 的 DOM（hero-copy + hero-art 纸页），用于测量纸面文字是否落在纸内。 -->
+<div id="app">
+  <div class="app-workspace">
+    <main id="main">
+      <section class="hero discovery-hero">
+        <div class="hero-copy">
+          <div class="hero-kicker"><span></span> 为喜欢的故事，留一页</div>
+          <h1>下一段故事，<br>从这里开始<span>。</span></h1>
+          <p>发现，收藏，然后慢慢读。<br class="mobile-break">你的私人书房，随时为你敞开。</p>
+          <button class="hero-shelf">走进我的书架 →</button>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <span class="hero-orbit orbit-one"></span>
+          <span class="hero-orbit orbit-two"></span>
+          <div class="hero-paper paper-back"><i></i><i></i><i></i></div>
+          <div class="hero-paper paper-front"><small>SHIYE</small><strong>故事<br>未完待续</strong><span>翻开，就有新的世界</span></div>
+          <span class="hero-star">✦</span>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<script>
+window.__heroFixtureReady = true;
+</script>
+</body>
+</html>
