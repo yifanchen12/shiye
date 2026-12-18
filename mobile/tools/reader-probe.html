@@ -205,6 +205,35 @@ function releaseAt(doc, direction, fraction = 0.5) {
       log('READY phase=pointer');
       return;
     }
+    if (phase === 'panel' || phase === 'toc') {
+      const trigger = rdoc.querySelector(`[data-reader="${phase === 'panel' ? 'settings' : 'toc'}"]`);
+      if (!trigger) throw new Error('panel trigger missing');
+      trigger.click();
+      await sleep(600);
+      const panel = rdoc.querySelector(phase === 'panel' ? '#reader-settings' : '#reader-toc');
+      const showed = panel && !panel.hasAttribute('hidden');
+      const rect = (el) => { const r = el.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}@${Math.round(r.left)},${Math.round(r.top)}`; };
+      log(`${phase}: open=${showed} panel=${panel ? rect(panel) : '-'}`);
+      if (phase === 'panel') {
+        const theme = panel.querySelector('.theme-options button');
+        const range = panel.querySelector('.setting-line input[type="range"]');
+        const mode = panel.querySelector('.reading-modes > button');
+        const sel = panel.querySelector('#reader-font');
+        const done = panel.querySelector('[data-reader="dismiss"]');
+        if (theme) log('panel: theme swatch=' + rect(theme));
+        if (range) log('panel: range input=' + rect(range));
+        if (mode) log('panel: mode card=' + rect(mode));
+        if (sel) log('panel: font select=' + rect(sel));
+        if (done) log('panel: done btn=' + rect(done));
+      } else {
+        const first = panel.querySelector('.toc-list button');
+        const list = panel.querySelector('.toc-list');
+        if (first) log('toc: first chapter btn=' + rect(first));
+        if (list) log('toc: list=' + rect(list) + ' scrollable=' + (list.scrollHeight > list.clientHeight));
+      }
+      log('READY phase=' + phase);
+      return;
+    }
     if (phase === 'chrome') {
       const win = frame.contentWindow;
       const header = rdoc.querySelector('.reader-header');

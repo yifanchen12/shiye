@@ -22,3 +22,12 @@ body{background:#f4f6f5}.app-sidebar{width:220px;position:fixed;inset:0 auto 0 0
 @media(max-width:370px){#main{padding:0 16px}.discovery-hero h1{font-size:25px}.hero.discovery-hero{padding-left:20px}.hero-art{right:10px;transform:scale(.55)}.book-grid{gap:20px 10px}.book-title{font-size:12px}.feed-count{font-size:7px}.library-card{padding:17px;gap:14px}.search-hint{flex-wrap:wrap;gap:4px 9px}.search-hint em{margin-left:0;flex-basis:100%;font-size:9px}}
 .header-settings:focus-visible,.nav-item:focus-visible,.hero-shelf:focus-visible,.book-title:focus-visible,.cover-button:focus-visible,.channel-tabs button:focus-visible,.genre-tabs button:focus-visible,.text-button:focus-visible,.compact:focus-visible{outline:2px solid #2a614e;outline-offset:2px;border-radius:8px}
 @media(prefers-reduced-motion:reduce){.loading-morph,.loading-art>svg{animation:none}.book-card{transition:none}.loading-meter progress::-webkit-progress-value{transition:none}}
+
+/* 阅读器设置面板：手机上把滑块、色块与完成按钮抬到可点的高度（第 15 轮） */
+@media(max-width:700px){
+  .reader-panel .theme-options button{width:44px;height:44px}
+  .reader-panel .setting-line{min-height:56px}
+  .reader-panel .setting-line input[type="range"]{height:32px;margin:0}
+  .reader-panel .setting-line select{min-height:44px;padding:8px 14px}
+  .reader-panel .panel-title .quiet{min-height:44px;padding:0 8px;display:inline-flex;align-items:center}
+}
