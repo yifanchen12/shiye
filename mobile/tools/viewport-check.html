@@ -78,6 +78,7 @@ const PROBES = [
   '.header-settings', '.location-label', '.header-inner', '.header-import', '.search-box .primary',
   '.shiye-loading', '.shiye-loading progress', '.loading-copy strong', '.loading-art', '.shiye-loading.is-compact',
   '.book-dialog', '.book-dialog .dialog-body', '.book-dialog .tag', '.detail-top .cover',
+  '.search-box', '.search-box .primary', '.ranking-board', '.settings-card', '.library-card', '.empty', '.continue-card',
   '.filter-empty', '.filter-empty h3', '.filter-empty p', '.empty', '.empty h3', '.empty p', '.feed-more span', '.rank-empty > p',
 ];
 
@@ -161,7 +162,7 @@ function probeStyles(spec, f) {
     if (!el) continue;
     const cs = win.getComputedStyle(el);
     const r = el.getBoundingClientRect();
-    rows.push(`${sel} → ${Math.round(r.width)}x${Math.round(r.height)} @${Math.round(r.left)},${Math.round(r.top)} font=${cs.fontSize} color=${cs.color} bg=${cs.backgroundColor}`);
+    rows.push(`${sel} → ${Math.round(r.width)}x${Math.round(r.height)} @${Math.round(r.left)},${Math.round(r.top)} font=${cs.fontSize} color=${cs.color} bg=${cs.backgroundColor} r=${cs.borderTopLeftRadius} b=${cs.borderTopWidth} sh=${cs.boxShadow === 'none' ? 'none' : 'yes'}`);
   }
   log(`[${spec.label}] computed`);
   for (const row of rows) log('  ' + row);
