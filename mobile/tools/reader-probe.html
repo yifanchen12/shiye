@@ -205,6 +205,25 @@ function releaseAt(doc, direction, fraction = 0.5) {
       log('READY phase=pointer');
       return;
     }
+    if (phase === 'chrome') {
+      const win = frame.contentWindow;
+      const header = rdoc.querySelector('.reader-header');
+      const footer = rdoc.querySelector('.reader-footer');
+      const pages = [...rdoc.querySelectorAll('.reader-page')];
+      const head1 = pages[0] ? rdoc.defaultView.getComputedStyle(pages[0].querySelector('.paper-heading')).visibility : '-';
+      const head2 = pages[1] ? rdoc.defaultView.getComputedStyle(pages[1].querySelector('.paper-heading')).visibility : '-';
+      const rect = (el) => { const r = el.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}@${Math.round(r.left)},${Math.round(r.top)}`; };
+      log(`chrome: viewport=${win.innerWidth}x${win.innerHeight} header=${rect(header)} footer=${rect(footer)}`);
+      log(`chrome: header bottom=${Math.round(header.getBoundingClientRect().bottom)} stage top=${Math.round(rdoc.querySelector('.reading-stage').getBoundingClientRect().top)}`);
+      log(`chrome: footer top=${Math.round(footer.getBoundingClientRect().top)} footer bottom=${Math.round(footer.getBoundingClientRect().bottom)}`);
+      const q = rdoc.querySelector('.reader-header .quiet');
+      const qf = rdoc.querySelector('.reader-footer .quiet');
+      if (q) log('chrome: header quiet btn=' + rect(q));
+      if (qf) log('chrome: footer quiet btn=' + rect(qf));
+      log(`chrome: paper-heading page1 visibility=${head1} page2 visibility=${head2}`);
+      log('READY phase=chrome');
+      return;
+    }
     if (phase === 'reduced' || phase === 'normal') {
       const nextBtn = rdoc.querySelector('[data-reader="next"]');
       const before = position(rdoc);

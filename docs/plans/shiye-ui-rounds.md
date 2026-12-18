@@ -268,3 +268,22 @@
 `.paper-turning-back>.paper-body{filter:none}`（纸背不做模糊），两者都只在 reduce 媒体查询内生效。
 
 边界：`/?reduce=1` 只是开发态测试钩子，不等于真实系统偏好；真机开关系统“减弱动态效果”仍未实测。
+
+## 第 14 轮
+
+观察（改前）：阅读器首屏出现**章名重复**——页眉小字「第一章 翻页样章」与正文大标题各一次；
+顶/底栏的安全区靠 `#reader` 容器的 `padding:env(safe-area-inset-*)` 统一处理（这点原本就做对了）。
+
+改动：
+- `mobile/src/reader.js`：渲染每页时写 `data-first-page`（`i===0`）。
+- `mobile/src/style.css`：`.reader-page[data-first-page="true"] .paper-heading{visibility:hidden}`——
+  只隐藏章首页的页眉小字，**保留它占位**，所以分页测量结果不变、不会挤压正文或截断文字。
+
+实测（探针 `chrome` 相位，390×780 视口）：
+- 顶栏 `390×49 @0,0`，正文区 `top=49`（与顶栏严丝合缝，无遮挡）；底栏 `390×47 @0,733`，`bottom=780`，紧贴视口底边、未被裁切；
+- 顶栏「← 书库」按钮 **60×44**、底栏翻页按钮 **44×44**，均达到 44px 触摸高度；
+- `.paper-heading` 第 1 页 `visibility=hidden`、第 2 页 `visibility=visible`——章首不再重复，后续页仍保留页眉。
+
+截图确认首屏只剩大标题「第一章 翻页样章」，页眉小字已隐去。
+
+边界：本轮的安全区数值是在浏览器里（`env()` 为 0）测的，真机刘海/圆角屏的 inset 仍未实测。

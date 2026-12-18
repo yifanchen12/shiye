@@ -73,7 +73,7 @@ export class Reader{
       if(this.pages.length%25===0){await new Promise(requestAnimationFrame);if(generation!==this.generation){measure.remove();return;}}
     }
     measure.remove();if(generation!==this.generation)return;if(!this.pages.length)this.pages.push({start:chapter.start,text:''});
-    const elements=this.pages.map((p,i)=>{const el=document.createElement('article');el.className='reader-page';el.dataset.density='soft';el.innerHTML=`<small class="paper-heading">${escapeHTML(chapter.title)}</small><div class="paper-body"></div><small class="paper-number">${i+1} / ${this.pages.length}</small>`;el.querySelector('.paper-body').textContent=p.text;host.append(el);return el;});
+    const elements=this.pages.map((p,i)=>{const el=document.createElement('article');el.className='reader-page';el.dataset.density='soft';el.dataset.firstPage=String(i===0);el.innerHTML=`<small class="paper-heading">${escapeHTML(chapter.title)}</small><div class="paper-body"></div><small class="paper-number">${i+1} / ${this.pages.length}</small>`;el.querySelector('.paper-body').textContent=p.text;host.append(el);return el;});
     this.page=pageAtOffset(this.pages,this.offset);
     if(this.settings.mode==='slide'){
       host.className='slide-viewport';this.viewport=host;host.scrollLeft=this.page*width;
