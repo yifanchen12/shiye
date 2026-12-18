@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>拾页 · 书籍详情样张（开发用，不随包发布）</title>
+<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/shell.css">
+</head>
+<body>
+<!-- 静态样张：复刻 main.js 的书籍详情 dialog 标记（毛玻璃封面底 + 描边胶囊 + 封面浮起），用于测量与截图。 -->
+<div id="app"><div class="app-workspace"><main id="main"><section class="page-title"><div class="eyebrow">STORY DETAIL</div><h1>书籍详情<span>.</span></h1><p>样张页：用于测量详情弹层的毛玻璃底与描边胶囊。</p></section></main></div></div>
+<dialog class="book-dialog" id="detail">
+  <span class="book-dialog-backdrop" aria-hidden="true" style="background-image:url('/tools/cover-sample.svg')"></span>
+  <div class="dialog-body">
+    <button class="dialog-close quiet" aria-label="关闭详情">×</button>
+    <div class="detail-top">
+      <span class="cover" style="display:block;width:116px;height:164px;border-radius:16px;background:#454e61"></span>
+      <div>
+        <span class="eyebrow">起点</span>
+        <h2>夜无疆</h2>
+        <p>辰东</p>
+        <span class="tag">玄幻</span> <span class="tag">完本</span>
+      </div>
+    </div>
+    <p class="detail-description">夜色落在书页上，纸的纤维把灯光打散，字迹因此显得柔软。读者翻过一页，风从窗缝里进来，把纸角轻轻掀起，又落下。</p>
+    <p class="detail-status" role="status">下载源：qb5200</p>
+    <button class="primary download-start">下载并保存到本机</button>
+    <p class="detail-note">完整下载后加入本地书架。可随时导出 TXT。</p>
+  </div>
+</dialog>
+<script>
+  const d = document.getElementById('detail');
+  d.showModal();
+  d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+</script>
+</body>
+</html>
