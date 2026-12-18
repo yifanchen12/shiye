@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>拾页 · 空态样张（开发用，不随包发布）</title>
+<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/shell.css">
+</head>
+<body>
+<!-- 静态样张：复刻 main.js 的 empty()/filter-empty/feed-more 三种空态标记，用于测量与截图。 -->
+<div id="app">
+  <div class="app-workspace">
+    <main id="main">
+      <section class="page-title"><div class="eyebrow">YOUR LITTLE LIBRARY</div><h1>本地书架<span>.</span></h1><p>把喜欢的书存下来，慢慢读。</p></section>
+      <div class="empty">
+        <div class="empty-icon">📖</div>
+        <h3>你的第一本书，从这里开始</h3>
+        <p>下载小说，或导入本机 TXT 文件。书籍正文、封面和阅读进度都会保存在当前设备。</p>
+        <button class="outline">去找好书</button>
+      </div>
+      <div class="filter-empty"><h3>看看这个分类的新故事</h3><p>细分类依据书目标签；只标为“言情”的书会放在女频「言情」中。</p></div>
+      <div class="feed-more"><span>继续往下，还会有新书。</span><button class="outline">继续加载</button></div>
+    </main>
+  </div>
+</div>
+</body>
+</html>
