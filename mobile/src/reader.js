@@ -54,7 +54,15 @@ export class Reader{
     this.root.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===this.settings.mode)));
   }
   saveSettings(){return setSetting('reader',this.settings).catch(this.onError);}
-  panel(which){for(const name of ['settings','toc'])this.root.querySelector('#reader-'+name).hidden=which!==name;this.root.querySelector('.reader-scrim').hidden=!which;}
+  panel(which){
+    for(const name of ['settings','toc'])this.root.querySelector('#reader-'+name).hidden=which!==name;
+    this.root.querySelector('.reader-scrim').hidden=!which;
+    if(which==='toc'){
+      // Long books: bring the chapter the reader is actually in into view instead of always starting at chapter one.
+      const list=this.root.querySelector('.toc-list'),current=list?.querySelector('button.current');
+      if(list&&current){const top=current.offsetTop-list.clientHeight/2+current.offsetHeight/2;list.scrollTop=Math.max(0,Math.min(top,list.scrollHeight-list.clientHeight));}
+    }
+  }
   destroyView(){this.effectCleanup?.();this.effectCleanup=null;this.flip?.destroy();this.flip=null;this.viewport=null;cancelAnimationFrame(this.scrollFrame);clearTimeout(this.scrollTimer);}
   async layout(){
     const generation=++this.generation;this.destroyView();this.applySettings();this.chapterIndex=chapterAt(this.chapters,this.offset);

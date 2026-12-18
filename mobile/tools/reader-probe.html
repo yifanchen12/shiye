@@ -205,6 +205,24 @@ function releaseAt(doc, direction, fraction = 0.5) {
       log('READY phase=pointer');
       return;
     }
+    if (phase === 'toc-scroll') {
+      const openToc = async () => {
+        const trigger = rdoc.querySelector('[data-reader="toc"]');
+        trigger.click();
+        await sleep(500);
+        const list = rdoc.querySelector('.toc-list');
+        const current = list.querySelector('button.current');
+        const index = current ? Number(current.dataset.chapter) : -1;
+        log(`toc-scroll: open scrollTop=${Math.round(list.scrollTop)} currentIndex=${index} currentTop=${current ? Math.round(current.getBoundingClientRect().top - list.getBoundingClientRect().top) : '-'}`);
+        return list;
+      };
+      const list = await openToc();
+      const target = list.querySelectorAll('button')[30];
+      if (target) { target.click(); await sleep(1200); log('toc-scroll: jumped to #30 pos=' + position(rdoc)); }
+      await openToc();
+      log('READY phase=toc-scroll');
+      return;
+    }
     if (phase === 'panel' || phase === 'toc') {
       const trigger = rdoc.querySelector(`[data-reader="${phase === 'panel' ? 'settings' : 'toc'}"]`);
       if (!trigger) throw new Error('panel trigger missing');
