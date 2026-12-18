@@ -208,22 +208,27 @@
 
 边界：合成事件是鼠标语义，不是真机触摸；`prefers-reduced-motion` 下的纸背处理放到第 19 轮。
 
-## 第 18 轮（证据就绪，结论未定稿）
+## 第 18 轮
 
-给 `reader-probe.html` 补了三种手势相位：`cancel`（拖 22% 提前松手）、`reverse`（先翻一页再反向拖）、
-`pointer`（合成 PointerEvent 左拖 90px / 右拖 90px / 20px 小位移），并修掉探针自身两个坑：
-① 每轮先用 `clearLibrary()` 清空 IndexedDB，否则 `saveBook()` 会沿用旧 `offset`，读数从 12% 起、无法比较；
-② `releaseAt()` 松手坐标改为落在拖动终点，之前落在终点右侧 19px，等价于“往回撤”。
+探针补齐三个手势相位并修掉自身两个坑：每轮先 `clearLibrary()` 清空 IndexedDB（否则 `saveBook()` 沿用旧 `offset`，
+读数从 12% 起、跨轮不可比）、`releaseAt()` 松手坐标落在拖动终点（原先落在终点右侧 19px，等价于“往回撤”）。
+另外记录每页 `z-index` 反推当前页。实测流程一律以「清空后 `0% · 1/53章`」为基线。
 
-已确认（改前、清空后基线，390 视口，位置读数 `0% · 1/53章`）：
-- 提前松手会**正确回弹**：`turning=1 → 0`、页数回到 `14/1`、位置不变（拖动取消成立）；
-- 页脚按钮**可用**：点「→」位置 0%→4%，是当前唯一可靠的翻页入口；
-- 合成 PointerEvent 左拖/右拖 90px **都不翻页**；合成 MouseEvent 能卷起纸页（`turning=1`）、但松手后**不提交**；
-- 反向拖动在首页会抬起纸角并回弹（合理的“无可翻”反馈）。
+改前基线（390 视口）：
+- **页脚「→」可用**：连点三次 0% → 4% → 8% → 12%；但**「←」两次都毫无反应**，位置停在 12%。
+- 提前松手（拖 22%）**正确回弹**：`turning 1→0`、页数回 `14/1`、位置不变——拖动取消是好的。
+- 合成 PointerEvent 左右拖 90px 都不翻页；合成 MouseEvent 能卷纸页但松手不提交。
 
-尝试过的兜底（在 `bindBoundaryGesture` 里于动画结束后按 `dx` 调 `next()/prev()`）**未合入**：
-实测方向语义与预期相反（左拖不翻、右拖前进到 4%），说明 `prev()/next()` 与 PageFlip 的索引语义或 `jumpChapter(-1)` 边界分支
-存在我没搞清的关系，不能带着这种不确定性提交。补丁已回退，`reader.js` 保持原样。
+定位到根因（读 `node_modules/page-flip@2.0.7` 源码）：`Flip.flipPrev()` 传的是**裸坐标 `{x:10}`**，
+而 `flip()` 先用 `isPointOnCorners(globalPos)` → `convertToBook(x - rect.left)`。拾页的翻页宿主是居中的 `.reading-stage`，
+`rect.left` 不为 0，于是 `bookPos.x` 变成负数，角点判定失败，手势被**静默丢弃**。`flipNext()` 用的是 `rect.left + pageWidth*2 - 10`，
+所以「下一页」一直正常、「上一页」永远失效——这解释了前几轮“反向拖动只抬角不翻页”的现象。
 
-下一步（第 18 轮续做）：在探针里同时记录 `flip.getCurrentPageIndex()` 与 `position()`，先确认 PageFlip 的索引语义，
-再决定兜底的映射；并区分“真机触摸（`pointerType: touch`）”与鼠标两条路径分别验证。
+改动（`mobile/src/reader.js`，不 patch node_modules）：新增 `flipBackward()`，用公开的 `getFlipController().flip({x:rect.left+12,y:rect.top+rect.height-2})`
+把触发点锚定在书页矩形上；`prev()` 改调它，并保留 `jumpChapter(-1,true)` 的章边界分支。
+
+实测（改后，同一探针）：连点「→」三次到 12% 后，两次「←」把位置带回 **8% → 4%**，页序同步；
+`node --test` 37 项仍全绿。
+
+未合入：拖动提交的兜底补丁（`pointerup` 后按 `dx` 调 `next()/prev()`）在探针里仍表现为方向语义不稳（左拖不动、右拖前进），
+已回退。下一步用「一次页面加载只做一次手势」的隔离探针复测，再决定是否需要在拾页侧补这条路径。

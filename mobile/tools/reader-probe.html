@@ -128,7 +128,12 @@ function sample(label, doc) {
       + ` | page shadow=${page.boxShadow.slice(0, 30)} after=${!!getComputedStyle(el, '::after').content}`;
   });
   const stf = doc.querySelector('.stf__parent');
-  log(`[${label}] pages=${pages.length} visible=${visible.length} turning=${turning.length}`);
+  const byZ = pages
+    .map((el, i) => ({i, z: Number(getComputedStyle(el).zIndex) || 0, shown: getComputedStyle(el).display !== 'none'}))
+    .sort((a, b) => b.z - a.z);
+  const top = byZ[0];
+  log(`[${label}] pages=${pages.length} visible=${visible.length} turning=${turning.length}`
+    + ` topZ=${top ? top.z : '-'} topIndex=${top ? top.i : '-'} topShown=${top ? top.shown : '-'}`);
   info.slice(0, 3).forEach((row) => log('  ' + row));
   if (stf) log(`  stf classes=${stf.className}`);
   return {pages: pages.length, visible: visible.length, turning: turning.length};
@@ -200,15 +205,20 @@ function releaseAt(doc, direction, fraction = 0.5) {
       return;
     }
     if (phase === 'keys') {
-      for (let i = 0; i < 3; i += 1) {
-        rdoc.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-        await sleep(900);
-        log(`keys: after ArrowRight #${i + 1} pos=${position(rdoc)}`);
-      }
-      const btn = rdoc.querySelector('[data-reader="next"]');
-      if (btn) { btn.click(); await sleep(900); log('keys: after footer next pos=' + position(rdoc)); }
+      const nextBtn = rdoc.querySelector('[data-reader="next"]');
       const prevBtn = rdoc.querySelector('[data-reader="prev"]');
-      if (prevBtn) { prevBtn.click(); await sleep(900); log('keys: after footer prev pos=' + position(rdoc)); }
+      for (let i = 0; i < 3; i += 1) {
+        if (nextBtn) nextBtn.click();
+        await sleep(1000);
+        sample(`keys-next-${i + 1}`, rdoc);
+        log(`keys: after footer next #${i + 1} pos=${position(rdoc)}`);
+      }
+      for (let i = 0; i < 2; i += 1) {
+        if (prevBtn) prevBtn.click();
+        await sleep(1000);
+        sample(`keys-prev-${i + 1}`, rdoc);
+        log(`keys: after footer prev #${i + 1} pos=${position(rdoc)}`);
+      }
       log('READY phase=keys');
       return;
     }

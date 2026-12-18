@@ -145,6 +145,13 @@ export class Reader{
     this.root.querySelector('[data-reader="next"]').disabled=this.chapterIndex===this.chapters.length-1&&(scrolling?this.viewport.scrollTop+this.viewport.clientHeight>=this.viewport.scrollHeight-2:this.currentPage()===this.pages.length-1);
   }
   async jumpChapter(direction,last=false){const index=this.chapterIndex+direction;if(index<0||index>=this.chapters.length)return;this.offset=last?this.chapters[index].end-1:this.chapters[index].start;await this.layout().catch(this.onError);}
+  // page-flip 2.0.7 sends a bare {x:10} for flipPrev, which turns into a negative book
+  // coordinate whenever the flip host is inset from the document edge, and the corner check
+  // then rejects the gesture silently. Anchor the point to the book rect instead.
+  flipBackward(){
+    const rect=this.flip.getBoundsRect();
+    this.flip.getFlipController().flip({x:rect.left+12,y:rect.top+rect.height-2});
+  }
   next(){
     if(this.settings.mode==='scroll'){this.viewport?.scrollBy({top:this.viewport.clientHeight*.85,behavior:this.motion()});return;}
     if(this.flip&&this.flip.getState()!=='read')return;
@@ -155,7 +162,7 @@ export class Reader{
     if(this.settings.mode==='scroll'){this.viewport?.scrollBy({top:-this.viewport.clientHeight*.85,behavior:this.motion()});return;}
     if(this.flip&&this.flip.getState()!=='read')return;
     if(this.currentPage()===0){this.jumpChapter(-1,true);return;}
-    if(this.flip)this.flip.flipPrev('bottom');else this.viewport.scrollTo({left:(this.currentPage()-1)*this.viewport.clientWidth,behavior:this.motion()});
+    if(this.flip)this.flipBackward();else this.viewport.scrollTo({left:(this.currentPage()-1)*this.viewport.clientWidth,behavior:this.motion()});
   }
   motion(){return matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';}
   persist(){return saveProgress(this.book.id,this.offset).catch(this.onError);}
