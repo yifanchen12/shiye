@@ -191,17 +191,36 @@ function releaseAt(doc, direction, fraction = 0.5) {
       log('pointer: start pos=' + position(rdoc));
       fire('pointerdown', rect.left + rect.width - 30, y);
       fire('pointerup', rect.left + rect.width - 120, y);
-      await sleep(1200);
+      await sleep(2000);
       log('pointer: after drag left 90px pos=' + position(rdoc));
       fire('pointerdown', rect.left + 30, y);
       fire('pointerup', rect.left + 120, y);
-      await sleep(1200);
+      await sleep(2000);
       log('pointer: after drag right 90px pos=' + position(rdoc));
       fire('pointerdown', rect.left + 200, y);
       fire('pointerup', rect.left + 180, y);
-      await sleep(1200);
+      await sleep(2000);
       log('pointer: after drag 20px (should not move) pos=' + position(rdoc));
       log('READY phase=pointer');
+      return;
+    }
+    if (phase === 'drag-next' || phase === 'drag-back') {
+      const host = rdoc.querySelector('#flip-host') || rdoc.querySelector('.reading-stage');
+      const rect = host.getBoundingClientRect();
+      const y = rect.top + rect.height * 0.6;
+      const fire = (type, x) => host.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0 }));
+      if (phase === 'drag-back') {
+        const nextBtn = rdoc.querySelector('[data-reader="next"]');
+        if (nextBtn) nextBtn.click();
+        await sleep(1000);
+        log('drag-back: after footer next pos=' + position(rdoc));
+      }
+      log(`${phase}: before pos=${position(rdoc)}`);
+      if (phase === 'drag-next') { fire('pointerdown', rect.left + rect.width - 30); fire('pointerup', rect.left + rect.width - 120); }
+      else { fire('pointerdown', rect.left + 30); fire('pointerup', rect.left + 120); }
+      await sleep(1600);
+      log(`${phase}: after drag pos=${position(rdoc)}`);
+      log('READY phase=' + phase);
       return;
     }
     if (phase === 'keys') {

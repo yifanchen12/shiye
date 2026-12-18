@@ -90,8 +90,16 @@ export class Reader{
     let pointer;host.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY,index:this.currentPage()};});
     host.addEventListener('pointerup',e=>{if(!pointer)return;const p=pointer,dx=e.clientX-p.x,dy=Math.abs(e.clientY-p.y);pointer=null;
       if(Math.abs(dx)<18&&dy<18){const x=e.clientX-host.getBoundingClientRect().left;if(x>width*.35&&x<width*.65)this.panel('settings');}
-      if(dx < -55&&dy<90&&p.index===this.pages.length-1&&this.chapterIndex<this.chapters.length-1)this.jumpChapter(1);
-      else if(dx>55&&dy<90&&p.index===0&&this.chapterIndex>0)this.jumpChapter(-1,true);
+      const toNextChapter=dx<-55&&dy<90&&p.index===this.pages.length-1&&this.chapterIndex<this.chapters.length-1;
+      const toPrevChapter=dx>55&&dy<90&&p.index===0&&this.chapterIndex>0;
+      if(toNextChapter)this.jumpChapter(1);
+      else if(toPrevChapter)this.jumpChapter(-1,true);
+      else if(this.settings.mode==='curl'&&Math.abs(dx)>=55&&dy<90){
+        // One page per completed drag. PageFlip's own mouse commit runs first, so step in only
+        // when the page index has not moved by the time its animation would be over.
+        const before=p.index;
+        setTimeout(()=>{if(this.currentPage()===before&&(!this.flip||this.flip.getState()==='read')){if(dx<0)this.next();else this.prev();}},820);
+      }
     });
   }
   bindSlideDrag(host,width){
