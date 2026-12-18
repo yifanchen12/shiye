@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>拾页 · 载入组件样张（开发用，不随包发布）</title>
+<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/shell.css">
+</head>
+<body>
+<!-- 静态样张：用真实 loading() 组件渲染「完整 / 紧凑 / 无进度」三种形态，便于测量与截图。 -->
+<div id="app">
+  <div class="app-workspace">
+    <main id="main">
+      <section class="section">
+        <div class="section-heading"><div><div class="eyebrow">翻开下一本</div><h2>为你发现</h2></div></div>
+        <div id="full"></div>
+        <div style="margin-top:22px" id="plain"></div>
+        <div style="margin-top:22px" id="compact"></div>
+      </section>
+    </main>
+  </div>
+</div>
+<script type="module">
+import {loading} from '/src/loading.js';
+document.getElementById('full').innerHTML = loading({label: '正在检验新书能否下载', detail: '已检查 3 本 · 0 本暂不可用，已跳过', done: 3, total: 30});
+document.getElementById('plain').innerHTML = loading({label: '正在翻找下一页好书', detail: '先读取书目，再实测正文；通过即展示'});
+document.getElementById('compact').innerHTML = loading({label: '正在核对下载源', detail: '先查榜单，再实测正文', compact: true});
+window.__loadingFixtureReady = true;
+</script>
+</body>
+</html>
