@@ -49,3 +49,10 @@ body{background:#f4f6f5}.app-sidebar{width:220px;position:fixed;inset:0 auto 0 0
 .book-dialog .detail-description{color:#55695b}
 .book-dialog .detail-status{color:#5c7060}
 .book-dialog .detail-note{color:#5f7367}
+
+/* Kazumi 第 6 轮：悬浮回顶钮（薄荷圆钮 + 柔和投影），在手机上让开底栏与安全区 */
+.fab-to-top{position:fixed;right:20px;bottom:calc(84px + env(safe-area-inset-bottom));width:52px;height:52px;border:0;border-radius:999px;background:#d8e7cf;color:#2f5c3a;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 10px 26px #16281f1f;z-index:35;cursor:pointer;transform:rotate(-90deg);transition:transform .2s ease,background .2s ease}
+.fab-to-top:hover{background:#cbe3bd;transform:rotate(-90deg) translateY(-2px)}
+.fab-to-top svg{width:20px;height:20px}
+.fab-to-top[hidden]{display:none}
+@media(min-width:701px){.fab-to-top{right:32px;bottom:32px;width:48px;height:48px}}

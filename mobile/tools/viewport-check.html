@@ -153,6 +153,21 @@ function auditContrast(spec, f) {
   log(`[${spec.label}] contrast failures=${rows.length}${rows.length ? ' → ' + rows.join(' | ') : ''}`);
 }
 
+// The back-to-top circle only exists once the page has been scrolled, so measure it after a real scroll.
+async function probeFab(spec, f) {
+  const doc = f.contentDocument;
+  const fab = doc.querySelector('.fab-to-top');
+  if (!fab) { log(`[${spec.label}] fab: absent`); return; }
+  const win = f.contentWindow;
+  win.scrollTo(0, 900);
+  await new Promise((resolve) => setTimeout(resolve, 260));
+  const style = win.getComputedStyle(fab);
+  const rect = fab.getBoundingClientRect();
+  log(`[${spec.label}] fab hidden=${fab.hidden} display=${style.display} ${Math.round(rect.width)}x${Math.round(rect.height)}`
+    + ` @${Math.round(rect.left)},${Math.round(rect.top)} r=${style.borderTopLeftRadius} bottomGap=${Math.round(win.innerHeight - rect.bottom)}`);
+  win.scrollTo(0, 0);
+}
+
 function probeStyles(spec, f) {
   const doc = f.contentDocument;
   const win = f.contentWindow;
@@ -258,7 +273,7 @@ function measure(spec, f) {
   ])));
   for (const item of results) {
     if (!item) { log('TIMEOUT waiting for one frame'); continue; }
-    try { measure(item.spec, item.f); stressGenreRow(item.spec, item.f); probePaper(item.spec, item.f); probeStyles(item.spec, item.f); auditContrast(item.spec, item.f); }
+    try { measure(item.spec, item.f); stressGenreRow(item.spec, item.f); probePaper(item.spec, item.f); probeStyles(item.spec, item.f); auditContrast(item.spec, item.f); await probeFab(item.spec, item.f); }
     catch (error) { log(`MEASURE_ERROR ${item.spec.label}: ${error.message}`); }
   }
   window.__shiyeReady = true;

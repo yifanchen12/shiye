@@ -196,12 +196,25 @@ app.addEventListener('change',async e=>{
     }catch(e){report(e);}
   }
 });
+// Floating "back to top" control: one mint circle that appears once the page is scrolled,
+// so long result lists never strand the reader at the bottom.
+function mountScrollTop(){
+  const button=document.createElement('button');
+  button.className='fab-to-top';button.type='button';button.setAttribute('aria-label','回到顶部');
+  button.innerHTML=icon('arrow');
+  button.hidden=true;document.body.append(button);
+  const sync=()=>{const far=window.scrollY>560;button.hidden=!far&&!document.body.classList.contains('reading');};
+  window.addEventListener('scroll',sync,{passive:true});
+  button.addEventListener('click',()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
+  sync();
+}
 async function boot(){
   app.innerHTML=`<div class="boot-loading"><img src="${import.meta.env.BASE_URL}icon.svg" width="64" height="64" alt="拾页">${loading({label:'正在打开你的书房',detail:'读取本地藏书与设置'})}</div>`;
   try{state.library=await listBooks();state.disabled=await getSetting('disabledSources')||[];
     for(const p of Object.keys(PLATFORMS)){const cached=await getCache(`rank-${p}`);if(cached)state.ranks[p]={...cached,books:[],stale:true};}
   }catch(e){report(e);}
   render();
+  mountScrollTop();
   if(!native&&'serviceWorker'in navigator&&!import.meta.env.DEV)navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(()=>{});
   refreshRankings();
 }
