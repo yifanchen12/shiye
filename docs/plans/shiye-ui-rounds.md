@@ -185,3 +185,25 @@
 `small-targets=0`——三档视口从此没有低于 32px 的可见触点。
 
 边界：44px 是触摸高度，鼠标环境视觉未变；未在真机验证点击热区。
+
+## 第 17 轮
+
+先把「进阅读器 + 拖动翻页」变成可复算的探针：新增 `mobile/tools/reader-probe.html`——
+它用 `saveBook()` 往 IndexedDB 写一本 3 章样书，在同源 iframe 里点「本地书架」→「开始阅读」，
+再按 `?phase=open|drag|after` 用合成 MouseEvent 在纸角按下并拖到一半（或松手），
+采样 `.paper-turning-back > .paper-body` 的 `opacity/filter/transform`、纸页 inset 阴影与 `::after` 折痕是否存在。
+这样翻页的「触发前／拖动中／落定后」三态都能拿到数值和截图。
+
+探针确认（改前，390 视口拖动中）：`turning=1`、纸背 `opacity=0.075`、`filter=blur(1.45px)`、
+`transform=matrix(-1,0,0,1,0,0)`（镜像成立）、纸页 `::after` 折痕存在、inset 阴影存在——机制本身是对的。
+
+改动（`mobile/src/style.css`）：把纸背从「几乎看不出」推到「看得出是纸的另一面」——
+纸背字 `opacity .075→.095`、`blur 1.45→1.8px` 并加 `saturate(.82)`；
+纸页阴影加一层外投影 `0 10px 24px #00130c1f`，并把折痕渐变从中间那道偏亮的白带改成更窄的高光 + 两端更深的收边，
+再用 `::before` 加一层径向暗角，让卷起的纸角有厚度感。
+
+实测（改后，390 视口拖动中）：`opacity=0.095`、`filter=blur(1.8px) saturate(0.82)`、`transform` 仍为镜像矩阵；
+`callback` 三态页数 `before 14/1 可见`、`mid 15/3 可见（其中 1 张在翻）`、松手后回到 `14/1`。
+截图对比：折痕高光变柔、纸角有落影，纸背淡字可辨但不成干扰。
+
+边界：合成事件是鼠标语义，不是真机触摸；`prefers-reduced-motion` 下的纸背处理放到第 19 轮。

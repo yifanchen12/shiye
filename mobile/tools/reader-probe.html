@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>拾页 · 阅读器翻页探针（开发用，不随包发布）</title>
+<style>
+  html,body{margin:0;height:100%;background:#eef1ef;font:12px/1.6 -apple-system,"Segoe UI",sans-serif;color:#22302a}
+  #bar{padding:8px 12px;background:#fff;border-bottom:1px solid #dbe3dd;display:flex;gap:12px;align-items:center}
+  #bar strong{font-size:13px}
+  #bar button{font:inherit;padding:4px 10px;border:1px solid #cfdad2;background:#fff;border-radius:6px;cursor:pointer}
+  iframe{border:0;display:block;width:100%;height:calc(100% - 38px)}
+  #log{position:fixed;right:8px;bottom:8px;width:360px;max-height:46%;overflow:auto;background:#fff;border:1px solid #dbe3dd;border-radius:8px;padding:8px;font:10px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div id="bar">
+  <strong>翻页探针</strong>
+  <span id="phase-label">phase=…</span>
+  <button id="slide">开始拖动</button>
+  <button id="release">松开</button>
+</div>
+<iframe id="frame" src="/"></iframe>
+<pre id="log"></pre>
+<script type="module">
+import {saveBook} from '/src/storage.js';
+
+const SAMPLE = [
+  '第一章 翻页样章',
+  '纸页翻动的时候，字会先离开眼睛，再落回另一侧。这一段文字用来占满版面，让每一页都有足够的行数，从而能看出翻页时纸背的镜像与模糊是否成立。',
+  '第二段继续扩充篇幅。翻页的中间帧应当能看到纸页卷起、纸背上的字变淡并镜像，而不是整页平移。若只看得到位移，则说明这不是仿真翻页。',
+  '第三段继续。拾页把读者的位置记在本机，切换字号、行距、背景或翻页方式之后仍然回到同一处正文。这里的测试书就是为了验证这件事。',
+  '第四段继续。为了让分页产生多页，需要足够长的正文；下面重复若干句子来填充版面。',
+  ...Array.from({length: 40}, (_, i) => `填充段落 ${i + 1}：夜色落在书页上，纸的纤维把灯光打散，字迹因此显得柔软。读者翻过一页，风从窗缝里进来，把纸角轻轻掀起，又落下。`),
+  '第二章 第二样章',
+  ...Array.from({length: 30}, (_, i) => `第二章段落 ${i + 1}：目录应当能跳到这一章，进度也应当随之变化。段落继续填充，使这一章同样有多页。`),
+  '第三章 收尾样章',
+  ...Array.from({length: 20}, (_, i) => `第三章段落 ${i + 1}：读到末尾时，下一页按钮应当停下，或自动进入下一章。`),
+].join('\n\n');
+
+const params = new URLSearchParams(location.search);
+const phase = params.get('phase') || 'open';
+const width = Number(params.get('w') || 0);
+const height = Number(params.get('h') || 0);
+const logEl = document.getElementById('log');
+const frame = document.getElementById('frame');
+document.getElementById('phase-label').textContent = `phase=${phase}${width ? ` ${width}x${height}` : ''}`;
+if (width && height) Object.assign(frame.style, {width: width + 'px', height: height + 'px'});
+const log = (...a) => { const line = a.join(' '); logEl.textContent += line + '\n'; console.log(line); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function waitFor(fn, timeout = 20000, gap = 120) {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    const value = fn();
+    if (value) return value;
+    await sleep(gap);
+  }
+  return null;
+}
+
+async function seed() {
+  await saveBook(
+    {
+      id: 'seed-flip-book',
+      title: '翻页测试样书',
+      author: '拾页测试',
+      genre: '测试',
+      status: '完本',
+      offset: 0,
+      source: 'probe',
+      added: Date.now(),
+    },
+    SAMPLE,
+  );
+  log('seed: saved sample book');
+}
+
+async function openReader() {
+  const doc = frame.contentDocument;
+  const bookNav = [...doc.querySelectorAll('.nav-item, .mobile-nav .nav-item')].find((b) => (b.textContent || '').includes('本地书架'));
+  if (!bookNav) throw new Error('library nav not found');
+  bookNav.click();
+  const card = await waitFor(() => doc.querySelector('.library-card'));
+  if (!card) throw new Error('library card not found after seeding');
+  log('open: library card', (card.textContent || '').trim().slice(0, 20));
+  const read = card.querySelector('[data-read]');
+  if (!read) throw new Error('library read button not found');
+  read.click();
+  const reader = await waitFor(() => doc.querySelector('#reader'));
+  if (!reader) throw new Error('reader did not mount');
+  const flipReady = await waitFor(() => doc.querySelector('.stf__parent') || doc.querySelector('.reader-page'));
+  log('open: reader mounted, flip=', !!flipReady);
+  await sleep(600);
+  return {doc, reader};
+}
+
+function sample(label, doc) {
+  const turning = [...doc.querySelectorAll('.paper-turning-back')];
+  const pages = [...doc.querySelectorAll('.reader-page')];
+  const visible = pages.filter((p) => getComputedStyle(p).display !== 'none');
+  const info = turning.map((el) => {
+    const body = el.querySelector('.paper-body');
+    const cs = body ? getComputedStyle(body) : null;
+    const page = getComputedStyle(el);
+    return `body opacity=${cs ? cs.opacity : '-'} filter=${cs ? cs.filter : '-'} transform=${cs ? cs.transform.slice(0, 40) : '-'}`
+      + ` | page shadow=${page.boxShadow.slice(0, 30)} after=${!!getComputedStyle(el, '::after').content}`;
+  });
+  const stf = doc.querySelector('.stf__parent');
+  log(`[${label}] pages=${pages.length} visible=${visible.length} turning=${turning.length}`);
+  info.slice(0, 3).forEach((row) => log('  ' + row));
+  if (stf) log(`  stf classes=${stf.className}`);
+  return {pages: pages.length, visible: visible.length, turning: turning.length};
+}
+
+function drag(doc, direction) {
+  const stage = doc.querySelector('.reading-stage') || doc.querySelector('.stf__parent');
+  const rect = stage.getBoundingClientRect();
+  const startX = direction === 'next' ? rect.right - 12 : rect.left + 12;
+  const y = rect.top + rect.height * 0.6;
+  const opts = { bubbles: true, cancelable: true, clientX: startX, clientY: y, button: 0, buttons: 1 };
+  const target = doc.elementFromPoint(startX, y) || stage;
+  target.dispatchEvent(new MouseEvent('mousedown', opts));
+  doc.dispatchEvent(new MouseEvent('mousedown', opts));
+  const steps = 6;
+  for (let i = 1; i <= steps; i += 1) {
+    const dx = (direction === 'next' ? -1 : 1) * (rect.width * 0.5) * (i / steps);
+    const move = { bubbles: true, cancelable: true, clientX: startX + dx, clientY: y, buttons: 1 };
+    doc.dispatchEvent(new MouseEvent('mousemove', move));
+    target.dispatchEvent(new MouseEvent('mousemove', move));
+  }
+  log(`drag: direction=${direction} startX=${Math.round(startX)} y=${Math.round(y)}`);
+}
+
+function releaseAt(doc, direction) {
+  const stage = doc.querySelector('.reading-stage') || doc.querySelector('.stf__parent');
+  const rect = stage.getBoundingClientRect();
+  const x = direction === 'next' ? rect.right - rect.width * 0.5 : rect.left + rect.width * 0.5;
+  const y = rect.top + rect.height * 0.6;
+  doc.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+  log('release: mouseup dispatched');
+}
+
+(async () => {
+  try {
+    await seed();
+    frame.contentWindow.location.reload();
+    const doc = await waitFor(() => frame.contentDocument && frame.contentDocument.querySelector('#app')?.childElementCount > 0 && frame.contentDocument);
+    await sleep(900);
+    const opened = await openReader();
+    const { doc: rdoc } = opened;
+    sample('before', rdoc);
+    if (phase === 'open') { log('READY phase=open'); return; }
+    drag(rdoc, 'next');
+    await sleep(180);
+    sample('mid', rdoc);
+    log('READY phase=' + phase);
+    if (phase === 'drag') return;      // hold the curl for a screenshot
+    await sleep(260);
+    releaseAt(rdoc, 'next');
+    await sleep(700);
+    sample('after', rdoc);
+    log('READY phase=after');
+  } catch (error) {
+    log('PROBE_ERROR ' + (error && error.message ? error.message : error));
+    console.log('PROBE_ERROR ' + error.message);
+  }
+})();
+</script>
+</body>
+</html>
