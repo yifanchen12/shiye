@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>拾页 · 书目卡排版样张（开发用，不随包发布）</title>
+<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/shell.css">
+</head>
+<body>
+<!--
+  静态样张：只复刻 main.js 里书目卡的 DOM 结构（cover-button / book-title /
+  book-author / book-tags），用于在没有网络、没有真实书目时测量卡片排版。
+  改卡片结构时必须同步这里，否则测量结论不成立。
+-->
+<div id="app">
+  <div class="app-workspace">
+    <main id="main">
+      <section class="section recommendations">
+        <div class="section-heading"><div><div class="eyebrow">翻开下一本</div><h2>为你发现</h2></div><span class="feed-count"><i></i> 3 本已实测正文</span></div>
+        <div class="book-grid" id="grid"></div>
+      </section>
+    </main>
+  </div>
+</div>
+<script>
+const books = [
+  {title: '炼宝专家', author: '风起闲云'},
+  {title: '穿进赛博游戏后干掉BOSS成功上位', author: '桉柏'},
+  {title: '神话武林', author: '楚桥'},
+];
+document.getElementById('grid').innerHTML = books.map((b) => `
+  <article class="book-card">
+    <button class="cover-button"><span class="cover" style="display:block;width:100%;height:100%;background:#454e61"></span><span class="cover-action">查看这本书 →</span></button>
+    <button class="book-title">${b.title}</button>
+    <p class="book-author">${b.author}</p>
+    <div class="book-tags"><span>玄幻</span><span class="verified-tag">✓ 正文已实测</span></div>
+  </article>`).join('');
+</script>
+</body>
+</html>
