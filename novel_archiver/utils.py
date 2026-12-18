@@ -43,10 +43,33 @@ def absolute_url(href: str, base_url: str) -> str:
 
 
 def text_or_empty(soup: BeautifulSoup, selector: str | None) -> str:
+    """Return an element's text, or an attribute when the selector ends with ::attr(name).
+
+    Meta-driven catalogs (og:novel:status and friends) carry their value in an attribute
+    rather than in text, so a status selector such as
+    'meta[property="og:novel:status"]::attr(content)' must read that attribute.
+    """
     if not selector:
         return ""
-    element = soup.select_one(selector)
-    return element.get_text(" ", strip=True) if element else ""
+    attr_name = ""
+    css = selector
+    marker = "::attr("
+    if marker in selector and selector.rstrip().endswith(")"):
+        css, _, rest = selector.rpartition(marker)
+        attr_name = rest[:-1].strip()
+        css = css.strip()
+    if not css:
+        return ""
+    try:
+        element = soup.select_one(css)
+    except Exception:
+        # A malformed selector must not abort a whole source crawl.
+        return ""
+    if element is None:
+        return ""
+    if attr_name:
+        return str(element.get(attr_name) or "").strip()
+    return element.get_text(" ", strip=True)
 
 
 def require_authorized_source(config: SourceConfig) -> None:

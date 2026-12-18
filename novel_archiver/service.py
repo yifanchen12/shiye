@@ -65,7 +65,11 @@ class NovelArchiverService:
             manifest_name=self.config.archive.manifest_name,
         )
         self.checker = CompletenessChecker(self.config.completeness, self.config.filters)
-        self.resolver = DownloadResolver(self.config.download_sources, self.http)
+        self.resolver = DownloadResolver(
+            self.config.download_sources,
+            self.http,
+            completed_statuses=self.config.filters.completed_statuses,
+        )
 
     @classmethod
     def from_config_path(cls, path: Path) -> "NovelArchiverService":

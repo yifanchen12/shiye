@@ -183,9 +183,18 @@ class HttpClient:
 
 
 class DownloadResolver:
-    def __init__(self, source_configs: list[SourceConfig], http: HttpClient) -> None:
+    def __init__(
+        self,
+        source_configs: list[SourceConfig],
+        http: HttpClient,
+        completed_statuses: Iterable[str] | None = None,
+    ) -> None:
         self.source_configs = [s for s in source_configs if s.enabled]
         self.http = http
+        # The configured filter list is authoritative; the class default keeps callers
+        # that build a resolver directly (tests, tools) working unchanged.
+        configured = {str(s).strip() for s in (completed_statuses or ()) if str(s).strip()}
+        self.completed_statuses = configured or set(self.COMPLETED_STATUSES)
 
     def resolve(self, book: BookCandidate) -> Optional[ResolvedDownload]:
         return next(iter(self.iter_resolved(book)), None)
@@ -502,7 +511,7 @@ class DownloadResolver:
             download_url=detail_url,
             expected_chapters=chapter_count,
             last_chapter_title=last_chapter or book.last_chapter_title,
-            trust_completed=bool(book.trust_completed) or (status in self.COMPLETED_STATUSES),
+            trust_completed=bool(book.trust_completed) or (status in self.completed_statuses),
             ranking_source=book.ranking_source,
             extra=dict(book.extra),
         )
