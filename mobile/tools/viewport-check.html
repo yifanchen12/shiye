@@ -96,6 +96,29 @@ function probeStyles(spec, f) {
   }
 }
 
+const GENRES = ['玄幻', '武侠', '都市', '历史', '网游', '科幻', '言情', '其他'];
+
+function stressGenreRow(spec, f) {
+  const doc = f.contentDocument;
+  const row = doc.querySelector('.genre-tabs');
+  if (!row) { log(`[${spec.label}] genre-row: absent`); return; }
+  const sample = [...row.querySelectorAll('button')];
+  if (!sample.length) { log(`[${spec.label}] genre-row: no chips`); return; }
+  const added = [];
+  GENRES.forEach((name, index) => {
+    const chip = sample[index % sample.length].cloneNode(true);
+    chip.textContent = name;
+    row.appendChild(chip);
+    added.push(chip);
+  });
+  const scrolled = row.scrollWidth;
+  const visible = row.clientWidth;
+  const pageOverflow = doc.documentElement.scrollWidth - doc.documentElement.clientWidth;
+  log(`[${spec.label}] genre-row stress: chips=${row.querySelectorAll('button').length} row=${scrolled}x${visible} scrollable=${scrolled > visible} pageOverflow=${pageOverflow}`);
+  added.forEach((chip) => chip.remove());
+  log(`[${spec.label}] genre-row reset: scrollWidth=${row.scrollWidth} pageOverflow=${doc.documentElement.scrollWidth - doc.documentElement.clientWidth}`);
+}
+
 function measure(spec, f) {
   const doc = f.contentDocument;
   const win = f.contentWindow;
@@ -131,7 +154,7 @@ function measure(spec, f) {
   ])));
   for (const item of results) {
     if (!item) { log('TIMEOUT waiting for one frame'); continue; }
-    try { measure(item.spec, item.f); probeStyles(item.spec, item.f); }
+    try { measure(item.spec, item.f); stressGenreRow(item.spec, item.f); probeStyles(item.spec, item.f); }
     catch (error) { log(`MEASURE_ERROR ${item.spec.label}: ${error.message}`); }
   }
   window.__shiyeReady = true;
