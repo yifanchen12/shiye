@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>拾页 · 视口与触点检查（开发用，不随包发布）</title>
+<style>
+  :root{color-scheme:light}
+  body{margin:0;background:#eceeed;font:13px/1.6 -apple-system,"Segoe UI",sans-serif;color:#22302a}
+  header{padding:14px 18px;background:#fff;border-bottom:1px solid #dbe3dd;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:15px}
+  header p{margin:4px 0 0;color:#6d7f73;font-size:11px}
+  .frames{display:flex;gap:26px;padding:20px;align-items:flex-start;flex-wrap:wrap}
+  .frame{background:#fff;border:1px solid #d9e1db;border-radius:10px;overflow:hidden;box-shadow:0 6px 18px #16342a12}
+  .frame>figcaption{padding:7px 12px;font-size:11px;color:#557064;background:#f4f7f4;border-bottom:1px solid #e3eae5}
+  iframe{display:block;border:0;background:#fff}
+  #report{padding:0 20px 30px;font:11px/1.7 ui-monospace,Consolas,monospace;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header>
+  <h1>拾页视口检查台</h1>
+  <p>同源嵌入应用，用于窄屏布局、横向溢出、触点命中与减少动态的实测。测试产物，不进入发布包。</p>
+</header>
+<div class="frames" id="frames"></div>
+<pre id="report"></pre>
+<script>
+const SPECS = [
+  {label: '320x740 (iPhone SE 旧机型)', w: 320, h: 740},
+  {label: '375x667 (iPhone 8)', w: 375, h: 667},
+  {label: '390x844 (iPhone 14)', w: 390, h: 844},
+];
+const frames = document.getElementById('frames');
+const report = document.getElementById('report');
+const log = (...parts) => { const line = parts.join(' '); report.textContent += line + '\n'; console.log(line); };
+
+function build(spec, path) {
+  const fig = document.createElement('figure');
+  fig.className = 'frame';
+  fig.innerHTML = `<figcaption>${spec.label} · ${path}</figcaption>`;
+  const f = document.createElement('iframe');
+  f.width = spec.w; f.height = spec.h;
+  f.src = path;
+  f.title = spec.label;
+  fig.appendChild(f);
+  frames.appendChild(fig);
+  return f;
+}
+
+const path = new URLSearchParams(location.search).get('path') || '/';
+const loaded = SPECS.map((spec) => new Promise((resolve) => {
+  const f = build(spec, path);
+  f.addEventListener('load', () => setTimeout(() => resolve({spec, f}), 900));
+}));
+
+function measure(spec, f) {
+  const doc = f.contentDocument;
+  const win = f.contentWindow;
+  const de = doc.documentElement;
+  const overflowX = de.scrollWidth - de.clientWidth;
+  const bodyOverflow = doc.body.scrollWidth - win.innerWidth;
+  const small = [];
+  for (const el of doc.querySelectorAll('button,a[href],input,select,[role=button]')) {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) continue;
+    if (r.height < 32 || r.width < 32) {
+      small.push(`${el.tagName.toLowerCase()}(${(el.textContent || el.value || el.getAttribute('aria-label') || '').trim().slice(0, 12)}) ${Math.round(r.width)}x${Math.round(r.height)}`);
+    }
+  }
+  const clipped = [];
+  for (const el of doc.querySelectorAll('h1,h2,h3,p,button,a')) {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0) continue;
+    if (r.right > win.innerWidth + 1.5 || r.left < -1.5) {
+      clipped.push(`${el.tagName.toLowerCase()}(${(el.textContent || '').trim().slice(0, 14)}) left=${Math.round(r.left)} right=${Math.round(r.right)}`);
+    }
+  }
+  log(`[${spec.label}] innerWidth=${win.innerWidth} overflowX=${overflowX} bodyOverflow=${bodyOverflow}`);
+  log(`  small-targets=${small.length} ${small.slice(0, 6).join(' | ')}`);
+  log(`  clipped=${clipped.length} ${clipped.slice(0, 6).join(' | ')}`);
+  return {overflowX, small, clipped};
+}
+
+(async () => {
+  const results = await Promise.all(loaded);
+  for (const {spec, f} of results) measure(spec, f);
+  window.__shiyeReady = true;
+  log('READY');
+})().catch((error) => { log('HARNESS_ERROR ' + error.message); window.__shiyeReady = true; });
+</script>
+</body>
+</html>
