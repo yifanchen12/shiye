@@ -24,7 +24,7 @@
 | 6 | 榜单板：名次、封面、副本行的对齐与紧凑度 | 桌面/375 | 完成 |
 | 7 | 桌面 Hero 纸页内小字被纸边裁切 | 桌面 | 完成 |
 | 8 | 桌面侧栏：品牌留白、导航激活态、脚注 | 桌面 | 完成 |
-| 9 | 顶栏：面包屑与操作区对齐、图标按钮触点 | 桌面/375 | 待做 |
+| 9 | 顶栏：面包屑与操作区对齐、图标按钮触点 | 桌面/375 | 完成 |
 | 10 | 页脚：拾页 GitHub 链接 10px 触点与整体密度 | 全部 | 待做 |
 | 11 | 载入组件：手机尺寸、进度条、紧凑态 | 320/375 | 待做 |
 | 12 | 空态与错误态文案层级 | 375 | 待做 |
@@ -157,9 +157,18 @@
 `.brand small` →**rgb(95,115,103)**；`.sidebar-download` →**rgb(95,115,103)**；`.site-footer span` →**rgb(102,121,107)**。
 导航项仍是 153×49，几何未变。
 
+## 第 9 轮
 
+观察（改前实测）：顶栏设置按钮在手机上只有 **32×32**（同类主操作按 44px 设计）；面包屑 `.location-label` 12px `rgb(146,158,150)`
+（浅底 ≈2.8:1）；「＋导入书籍」`rgb(98,119,106)` ≈3.9:1，低于小字 4.5:1；全站没有 `:focus-visible` 焦点环（`shell.css` 里 0 处）。
 
+改动（`mobile/src/shell.css`）：
+- ≤700px `.header-settings` 32×32 → **44×44**、圆角 11px、图标 17→18px；
+- `.location-label` → `#66796b`（≈4.6:1），分隔符 `#b6c1ba`→`#8a998f`；`.header-import` → `#4f6659`（≈5.4:1）；
+- 新增一条统一键盘焦点环：`.header-settings/.nav-item/.hero-shelf/.book-title/.cover-button/.channel-tabs button/.genre-tabs button/.text-button/.compact` 在 `:focus-visible` 时 2px `#2a614e` 外描边、offset 2px。
 
+实测（改后）：桌面 900 视口 `.location-label` rgb(146,158,150)→**rgb(102,121,107)**、`.header-import` →**rgb(79,102,89)**；
+375/390 视口 `.header-settings` 32×32 → **44×44**（位置 @311,11 与 @326,11，仍在顶栏内）；
+`.location-label` 在手机保持隐藏（0×0），顶栏高度 65px 未变，三档 `overflowX=0`。
 
-
-
+边界：焦点环只做了 CSS 层确认，未做真实 Tab 键走查截图。
