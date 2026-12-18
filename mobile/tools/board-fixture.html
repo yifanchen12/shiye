@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>拾页 · 榜单板样张（开发用，不随包发布）</title>
+<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/shell.css">
+</head>
+<body>
+<!-- 静态样张：复刻 main.js 的 rankingBoard() 标记（名次/封面/书名/作者/元信息/脚注），用于测量榜单行排版。 -->
+<div id="app">
+  <div class="app-workspace">
+    <main id="main">
+      <section class="section ranking-section">
+        <div class="section-heading"><div><div class="eyebrow">人气正在这里</div><h2>三站热榜</h2></div><button class="outline compact">刷新榜单 ↻</button></div>
+        <div class="ranking-grid">
+          <article class="ranking-board" style="--platform-color:#b2452f">
+            <div class="board-heading"><div><span class="platform-symbol">起</span><h3>起点<small>畅销榜 · 可下载完本</small></h3></div><a href="#" aria-label="查看起点官方榜单">↗</a></div>
+            <ol class="ranking-list">
+              <li><span class="rank-number top">01</span><button class="rank-book"><span class="cover" style="display:block;width:44px;height:62px;background:#454e61"></span><span class="rank-book-copy"><strong>夜无疆</strong><small>辰东</small><em>玄幻 · 正文已实测</em></span></button></li>
+              <li><span class="rank-number top">02</span><button class="rank-book"><span class="cover" style="display:block;width:44px;height:62px;background:#454e61"></span><span class="rank-book-copy"><strong>神宠供应商</strong><small>轻泉流响</small><em>轻小说 · 正文已实测</em></span></button></li>
+              <li><span class="rank-number">10</span><button class="rank-book"><span class="cover" style="display:block;width:44px;height:62px;background:#454e61"></span><span class="rank-book-copy"><strong>玄鉴仙族</strong><small>季越人</small><em>仙侠 · 正文已实测</em></span></button></li>
+            </ol>
+            <div class="board-footer"><span>缓存 · 12/19 00:50 更新</span><button class="text-button">查看完整榜单 →</button></div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+</body>
+</html>

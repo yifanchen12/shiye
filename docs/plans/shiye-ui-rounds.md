@@ -375,3 +375,38 @@
 `clipped=0`、`small-targets=0` 保持。
 
 边界：审计只看探针清单里的元素（约 30 个），不是全站每个文本节点；渐变/半透明背景只做了简单的 alpha 合成。
+
+## 第 20 轮：终审与归档
+
+**补上第 6 轮欠的榜单行数据**：新增 `mobile/tools/board-fixture.html`（复刻 `rankingBoard()` 标记），390 视口实测——
+`.rank-number` **24×21**（`min-width:24px` 生效、右对齐）、`.rank-book-copy strong` 14px、
+`.rank-book-copy small/em` 现在都是 `rgb(92,112,96)`。顺带发现 `.rank-book-copy em` 原为 `rgb(125,141,126)`
+只有 **3.51:1**、`.small` 4.40:1，都压到 4.5 以下；本轮一并加深到 `#5c7060`。
+同时把审计改成**跳过没有文字的元素**，避免封面块被当作文字算对比度（原先误报 1.42）。
+
+**全视口终审结果**
+| 视口 | 横向溢出 | 触点不足 | 文本裁切 | 对比度失败 |
+| --- | --- | --- | --- | --- |
+| 320×740 | 0 | 0 | 0 | 0 |
+| 375×667 | 0 | 0 | 0 | 0 |
+| 390×844 | 0 | 0 | 0 | 0 |
+| 900×700（桌面） | 0 | 2（Hero 主按钮 98×28、页脚链接 81×15，桌面鼠标场景） | 0 | 0 |
+| 榜单板样张 390 | 0 | 0 | 0 | 0 |
+
+**翻页终审（阅读器探针）**：纸背镜像 `transform=matrix(-1,0,0,1,0,0)`、`opacity=.095`、`blur(1.8px) saturate(.82)`、折痕与落影齐全；
+左拖 90px `0%→4%`、右拖 90px `4%→0%`、20px 小位移不动；页脚「→」「←」双向可用；跨章 `53% → 56% · 2/53章`；
+减少动态下同一翻页 465ms → 51ms，结果一致。
+
+**回归**：`node --test mobile/tests/*.test.js` 37 项通过；`npm run build` 成功（`dist/assets/index-*.js` 140 KB / gzip 45 KB）。
+
+**如何复跑**
+- 视口与对比度：`npm run dev` 后打开 `/tools/viewport-check.html`（加 `?desk=1` 出桌面视口，加 `?path=/tools/<样张>.html` 测样张）
+- 阅读器与翻页：`/tools/reader-probe.html?phase=open|drag|after|cancel|pointer|drag-next|drag-back|keys|chapters|normal|reduced|chrome|panel|toc|toc-scroll`
+- 样张：`card-fixture` / `hero-fixture` / `loading-fixture` / `empty-fixture` / `board-fixture`
+
+**仍存的边界（未验证，不是已完成）**
+1. 所有移动视口都是同源 iframe + 合成事件，不是真机触摸；拖动、滑块手感、`env(safe-area-inset-*)` 的真机刘海值都未在设备上验证。
+2. `/?reduce=1` 是开发态钩子；真机系统“减弱动态效果”开关未实测。
+3. 对比度审计覆盖探针清单（约 35 个元素），非全站每个文本节点；半透明/渐变背景只做简单 alpha 合成。
+4. 目录没有搜索/筛选，几百章的书仍需滑动。
+5. 桌面 Hero 主按钮与页脚链接在鼠标场景仍是 28px / 15px 高；44px 规则只作用于 ≤700px。
