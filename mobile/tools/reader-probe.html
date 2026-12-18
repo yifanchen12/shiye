@@ -58,7 +58,29 @@ async function waitFor(fn, timeout = 20000, gap = 120) {
   return null;
 }
 
+async function clearLibrary() {
+  await new Promise((resolve) => {
+    const request = indexedDB.open('shiye-library', 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains('books')) db.createObjectStore('books', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('texts')) db.createObjectStore('texts', { keyPath: 'id' });
+    };
+    request.onsuccess = () => {
+      const db = request.result;
+      const stores = ['books', 'texts'].filter((name) => db.objectStoreNames.contains(name));
+      if (!stores.length) { resolve(); return; }
+      const tx = db.transaction(stores, 'readwrite');
+      stores.forEach((name) => tx.objectStore(name).clear());
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    };
+    request.onerror = () => resolve();
+  });
+}
+
 async function seed() {
+  await clearLibrary();
   await saveBook(
     {
       id: 'seed-flip-book',
@@ -112,7 +134,12 @@ function sample(label, doc) {
   return {pages: pages.length, visible: visible.length, turning: turning.length};
 }
 
-function drag(doc, direction) {
+function position(doc) {
+  const el = doc.querySelector('#reader-position');
+  return el ? (el.textContent || '').trim() : '(none)';
+}
+
+function drag(doc, direction, fraction = 0.5) {
   const stage = doc.querySelector('.reading-stage') || doc.querySelector('.stf__parent');
   const rect = stage.getBoundingClientRect();
   const startX = direction === 'next' ? rect.right - 12 : rect.left + 12;
@@ -123,21 +150,22 @@ function drag(doc, direction) {
   doc.dispatchEvent(new MouseEvent('mousedown', opts));
   const steps = 6;
   for (let i = 1; i <= steps; i += 1) {
-    const dx = (direction === 'next' ? -1 : 1) * (rect.width * 0.5) * (i / steps);
+    const dx = (direction === 'next' ? -1 : 1) * (rect.width * fraction) * (i / steps);
     const move = { bubbles: true, cancelable: true, clientX: startX + dx, clientY: y, buttons: 1 };
     doc.dispatchEvent(new MouseEvent('mousemove', move));
     target.dispatchEvent(new MouseEvent('mousemove', move));
   }
-  log(`drag: direction=${direction} startX=${Math.round(startX)} y=${Math.round(y)}`);
+  log(`drag: direction=${direction} fraction=${fraction} startX=${Math.round(startX)} y=${Math.round(y)} pos=${position(doc)}`);
 }
 
-function releaseAt(doc, direction) {
+function releaseAt(doc, direction, fraction = 0.5) {
   const stage = doc.querySelector('.reading-stage') || doc.querySelector('.stf__parent');
   const rect = stage.getBoundingClientRect();
-  const x = direction === 'next' ? rect.right - rect.width * 0.5 : rect.left + rect.width * 0.5;
+  const startX = direction === 'next' ? rect.right - 12 : rect.left + 12;
+  const x = startX + (direction === 'next' ? -1 : 1) * rect.width * fraction;
   const y = rect.top + rect.height * 0.6;
-  doc.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
-  log('release: mouseup dispatched');
+  doc.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 }));
+  log(`release: mouseup at x=${Math.round(x)} fraction=${fraction}`);
 }
 
 (async () => {
@@ -150,6 +178,68 @@ function releaseAt(doc, direction) {
     const { doc: rdoc } = opened;
     sample('before', rdoc);
     if (phase === 'open') { log('READY phase=open'); return; }
+    if (phase === 'pointer') {
+      const host = rdoc.querySelector('#flip-host') || rdoc.querySelector('.reading-stage');
+      const rect = host.getBoundingClientRect();
+      const fire = (type, x, y, extra = {}) => host.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, ...extra }));
+      const y = rect.top + rect.height * 0.6;
+      log('pointer: start pos=' + position(rdoc));
+      fire('pointerdown', rect.left + rect.width - 30, y);
+      fire('pointerup', rect.left + rect.width - 120, y);
+      await sleep(1200);
+      log('pointer: after drag left 90px pos=' + position(rdoc));
+      fire('pointerdown', rect.left + 30, y);
+      fire('pointerup', rect.left + 120, y);
+      await sleep(1200);
+      log('pointer: after drag right 90px pos=' + position(rdoc));
+      fire('pointerdown', rect.left + 200, y);
+      fire('pointerup', rect.left + 180, y);
+      await sleep(1200);
+      log('pointer: after drag 20px (should not move) pos=' + position(rdoc));
+      log('READY phase=pointer');
+      return;
+    }
+    if (phase === 'keys') {
+      for (let i = 0; i < 3; i += 1) {
+        rdoc.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+        await sleep(900);
+        log(`keys: after ArrowRight #${i + 1} pos=${position(rdoc)}`);
+      }
+      const btn = rdoc.querySelector('[data-reader="next"]');
+      if (btn) { btn.click(); await sleep(900); log('keys: after footer next pos=' + position(rdoc)); }
+      const prevBtn = rdoc.querySelector('[data-reader="prev"]');
+      if (prevBtn) { prevBtn.click(); await sleep(900); log('keys: after footer prev pos=' + position(rdoc)); }
+      log('READY phase=keys');
+      return;
+    }
+    if (phase === 'cancel') {
+      drag(rdoc, 'next', 0.22);
+      await sleep(180);
+      sample('cancel-mid', rdoc);
+      releaseAt(rdoc, 'next');
+      await sleep(700);
+      sample('cancel-after', rdoc);
+      log('position after early release: ' + position(rdoc));
+      log('READY phase=cancel');
+      return;
+    }
+    if (phase === 'reverse') {
+      drag(rdoc, 'next', 0.7);
+      await sleep(200);
+      releaseAt(rdoc, 'next', 0.7);
+      await sleep(800);
+      log('position after full next: ' + position(rdoc));
+      drag(rdoc, 'prev', 0.55);
+      await sleep(200);
+      sample('reverse-mid', rdoc);
+      log('position mid reverse: ' + position(rdoc));
+      releaseAt(rdoc, 'prev');
+      await sleep(800);
+      sample('reverse-after', rdoc);
+      log('position after prev: ' + position(rdoc));
+      log('READY phase=reverse');
+      return;
+    }
     drag(rdoc, 'next');
     await sleep(180);
     sample('mid', rdoc);
@@ -159,6 +249,7 @@ function releaseAt(doc, direction) {
     releaseAt(rdoc, 'next');
     await sleep(700);
     sample('after', rdoc);
+    log('position after flip: ' + position(rdoc));
     log('READY phase=after');
   } catch (error) {
     log('PROBE_ERROR ' + (error && error.message ? error.message : error));
