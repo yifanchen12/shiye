@@ -148,3 +148,23 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opac
 .rank-number.rank-2{background:linear-gradient(145deg,#f3f5f3 0%,#d3d9d5 55%,#b4bcb8 100%);color:#1f2622}
 .rank-number.rank-3{background:linear-gradient(145deg,#f0d6b6 0%,#d3a273 55%,#b98450 100%);color:#241708}
 .rank-book .cover{border-radius:8px}
+
+/* 质感第 4 轮：题材色点（自由文本标签归成 8 个色系）+ 空态插画 */
+[data-tone]{--tone:#93a194}
+[data-tone="violet"]{--tone:#7b62c4}
+[data-tone="jade"]{--tone:#3f7d63}
+[data-tone="rose"]{--tone:#b5567b}
+[data-tone="clay"]{--tone:#b06a45}
+[data-tone="amber"]{--tone:#b0842f}
+[data-tone="cobalt"]{--tone:#4768b0}
+[data-tone="lime"]{--tone:#6d8a3f}
+[data-tone="slate"]{--tone:#5f6b8a}
+[data-tone="neutral"]{--tone:#8b9a8c}
+.book-tags span[data-tone],.rank-book-copy em[data-tone],.editor-pick-meta span[data-tone]{display:inline-flex;align-items:center}
+.book-tags span[data-tone]:before,.rank-book-copy em[data-tone]:before{content:"";width:5px;height:5px;border-radius:50%;margin-right:5px;background:var(--tone);box-shadow:0 0 0 2px color-mix(in srgb,var(--tone) 18%,transparent)}
+.editor-pick-meta span[data-tone]:before{content:"";width:6px;height:6px;border-radius:50%;margin-right:6px;background:var(--tone);box-shadow:0 0 0 3px color-mix(in srgb,var(--tone) 22%,transparent)}
+.empty{padding:34px 26px 30px;text-align:center;background:linear-gradient(180deg,#fbfaf3,#f4f6ef);border-radius:20px;box-shadow:0 1px 2px #16281f0a,0 18px 40px -26px #16281f33}
+.empty-art{display:block;width:132px;height:96px;margin:0 auto 14px}
+.empty-icon{display:none}
+.empty h3{font-family:var(--serif);font-size:17px;letter-spacing:.01em;color:#2d4438}
+.empty p{margin:8px auto 16px;max-width:34em;font-size:12px;line-height:1.85;color:#5c7060}

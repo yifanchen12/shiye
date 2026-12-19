@@ -33,7 +33,7 @@ document.getElementById('grid').innerHTML = books.map((b) => `
     <button class="cover-button"><span class="cover" style="display:block;width:100%;height:100%;background:#454e61"></span><span class="cover-action">查看这本书 →</span></button>
     <button class="book-title">${b.title}</button>
     <p class="book-author">${b.author}</p>
-    <div class="book-tags"><span>玄幻</span><span class="verified-tag">✓ 正文已实测</span></div>
+    <div class="book-tags"><span data-tone="violet">玄幻</span><span class="verified-tag">✓ 正文已实测</span></div>
   </article>`).join('');
 </script>
 </body>
