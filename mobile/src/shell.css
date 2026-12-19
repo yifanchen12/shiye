@@ -168,3 +168,20 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opac
 .empty-icon{display:none}
 .empty h3{font-family:var(--serif);font-size:17px;letter-spacing:.01em;color:#2d4438}
 .empty p{margin:8px auto 16px;max-width:34em;font-size:12px;line-height:1.85;color:#5c7060}
+
+/* 质感第 5 轮：书架卡片的题材色轨与细进度线、详情页封面金线、区块入场 */
+.library-card{position:relative;overflow:hidden;padding-left:26px}
+.library-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,var(--tone,#93a194),color-mix(in srgb,var(--tone,#93a194) 34%,transparent))}
+.library-card .cover{border-radius:10px;box-shadow:0 2px 4px #16281f12,0 14px 26px -16px #16281f38}
+.library-progress{position:absolute;left:0;right:0;bottom:0;height:3px;background:#16281f0f}
+.library-progress i{display:block;height:100%;width:var(--p,0%);background:linear-gradient(90deg,color-mix(in srgb,var(--tone,#93a194) 80%,#16281f),var(--tone,#93a194));transition:width .3s ease}
+.book-dialog .detail-top .cover,.book-dialog .detail-top .cover-button{box-shadow:0 0 0 1px #d9c79a5c,0 16px 34px #16281f2e}
+@media(prefers-reduced-motion:no-preference){
+  .section,.editor-pick,.ranking-board,.library-card,.continue-card,.empty{animation:shiye-rise .46s cubic-bezier(.2,.72,.3,1) both}
+  .ranking-board:nth-of-type(2){animation-delay:.05s}
+  .ranking-board:nth-of-type(3){animation-delay:.1s}
+  .library-card:nth-child(2){animation-delay:.05s}
+  .library-card:nth-child(3){animation-delay:.1s}
+  .library-card:nth-child(4){animation-delay:.15s}
+}
+@keyframes shiye-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}

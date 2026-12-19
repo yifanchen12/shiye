@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>拾页 · 本地书架样张（开发用，不随包发布）</title>
+<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/shell.css">
+</head>
+<body>
+<!-- 静态样张：复刻 main.js 的 library() 卡片标记，用于测量题材色轨、细进度线与入场动效后的布局。 -->
+<div id="app"><div class="app-workspace"><main id="main">
+  <section class="page-title"><div class="eyebrow">YOUR LITTLE LIBRARY</div><h1>本地书架<span>.</span></h1><p>2 本书，已经在这台设备上。断网，也有故事陪你。</p></section>
+  <div class="library-grid">
+    <article class="library-card" data-tone="violet">
+      <span class="cover" style="display:block;background:#454e61"></span>
+      <div><h3>夜无疆</h3><p>辰东</p><small>1024 KB · 37%</small>
+        <div class="library-actions"><button class="primary small">继续阅读</button><button class="quiet">导出</button><button class="quiet danger">移除</button></div>
+      </div>
+      <span class="library-progress" aria-hidden="true"><i style="--p:37%"></i></span>
+    </article>
+    <article class="library-card" data-tone="jade">
+      <span class="cover" style="display:block;background:#3f6b57"></span>
+      <div><h3>玄鉴仙族</h3><p>季越人</p><small>860 KB · 尚未开始</small>
+        <div class="library-actions"><button class="primary small">开始阅读</button><button class="quiet">导出</button><button class="quiet danger">移除</button></div>
+      </div>
+      <span class="library-progress" aria-hidden="true"><i style="--p:0%"></i></span>
+    </article>
+  </div>
+</main></div></div>
+</body>
+</html>
