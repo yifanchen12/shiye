@@ -59,23 +59,13 @@ async function waitFor(fn, timeout = 20000, gap = 120) {
 }
 
 async function clearLibrary() {
+  // Drop the whole database: hand-rolling the schema here once drifted from storage.js and
+  // left the reader without its 'settings' store. Letting storage.js re-create it keeps one truth.
   await new Promise((resolve) => {
-    const request = indexedDB.open('shiye-library', 1);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains('books')) db.createObjectStore('books', { keyPath: 'id' });
-      if (!db.objectStoreNames.contains('texts')) db.createObjectStore('texts', { keyPath: 'id' });
-    };
-    request.onsuccess = () => {
-      const db = request.result;
-      const stores = ['books', 'texts'].filter((name) => db.objectStoreNames.contains(name));
-      if (!stores.length) { resolve(); return; }
-      const tx = db.transaction(stores, 'readwrite');
-      stores.forEach((name) => tx.objectStore(name).clear());
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    };
+    const request = indexedDB.deleteDatabase('shiye-library');
+    request.onsuccess = () => resolve();
     request.onerror = () => resolve();
+    request.onblocked = () => resolve();
   });
 }
 
@@ -109,7 +99,10 @@ async function openReader() {
   if (!read) throw new Error('library read button not found');
   read.click();
   const reader = await waitFor(() => doc.querySelector('#reader'));
-  if (!reader) throw new Error('reader did not mount');
+  if (!reader) {
+    const toast = doc.querySelector('#toast');
+    throw new Error('reader did not mount; toast=' + JSON.stringify((toast ? toast.textContent : '').trim()));
+  }
   const flipReady = await waitFor(() => doc.querySelector('.stf__parent') || doc.querySelector('.reader-page'));
   log('open: reader mounted, flip=', !!flipReady);
   await sleep(600);
@@ -221,6 +214,35 @@ function releaseAt(doc, direction, fraction = 0.5) {
       if (target) { target.click(); await sleep(1200); log('toc-scroll: jumped to #30 pos=' + position(rdoc)); }
       await openToc();
       log('READY phase=toc-scroll');
+      return;
+    }
+    if (phase === 'chrome-immersive') {
+      const host = rdoc.querySelector('#flip-host') || rdoc.querySelector('.reading-stage');
+      const rect = host.getBoundingClientRect();
+      const header = rdoc.querySelector('.reader-header');
+      const footer = rdoc.querySelector('.reader-footer');
+      const stage = rdoc.querySelector('.reading-stage');
+      const snap = (label) => {
+        const hs = frame.contentWindow.getComputedStyle(header);
+        log(`${label}: chromeHidden=${rdoc.querySelector('#reader').classList.contains('chrome-hidden')}`
+          + ` headerInert=${header.inert} headerTransform=${hs.transform.slice(0, 30)} headerOpacity=${hs.opacity}`
+          + ` stageH=${Math.round(stage.getBoundingClientRect().height)} viewportH=${frame.contentWindow.innerHeight}`);
+      };
+      snap('chrome: initial');
+      await sleep(3200);
+      snap('chrome: after idle 3.2s');
+      const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+      const tap = () => {
+        host.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: cx, clientY: cy, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0 }));
+        host.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, clientX: cx, clientY: cy, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0 }));
+      };
+      tap();
+      await sleep(320);
+      snap('chrome: after centre tap');
+      tap();
+      await sleep(320);
+      snap('chrome: after second tap');
+      log('READY phase=chrome-immersive');
       return;
     }
     if (phase === 'panel' || phase === 'toc') {

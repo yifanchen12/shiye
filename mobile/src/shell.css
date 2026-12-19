@@ -56,3 +56,11 @@ body{background:#f4f6f5}.app-sidebar{width:220px;position:fixed;inset:0 auto 0 0
 .fab-to-top svg{width:20px;height:20px}
 .fab-to-top[hidden]{display:none}
 @media(min-width:701px){.fab-to-top{right:32px;bottom:32px;width:48px;height:48px}}
+
+/* 夸克第 1 轮：阅读工具条改为浮层，正文吃满整屏，空闲时自动滑走 */
+.reader-header{position:absolute;top:0;left:0;right:0;z-index:6;max-width:none;height:54px;padding-top:env(safe-area-inset-top);border-bottom:0;background:linear-gradient(color-mix(in srgb,var(--paper) 94%,transparent),color-mix(in srgb,var(--paper) 0%,transparent));backdrop-filter:blur(10px)}
+.reader-footer{position:absolute;bottom:0;left:0;right:0;z-index:6;max-width:none;height:49px;padding-bottom:env(safe-area-inset-bottom);border-top:0;background:linear-gradient(color-mix(in srgb,var(--paper) 0%,transparent),color-mix(in srgb,var(--paper) 96%,transparent));backdrop-filter:blur(10px)}
+.reader-header,.reader-footer{transition:transform .26s ease,opacity .26s ease}
+#reader.chrome-hidden .reader-header{transform:translateY(-106%);opacity:0;pointer-events:none}
+#reader.chrome-hidden .reader-footer{transform:translateY(106%);opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.reader-header,.reader-footer{transition:none}}

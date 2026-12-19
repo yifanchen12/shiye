@@ -54,7 +54,17 @@ export class Reader{
     this.root.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===this.settings.mode)));
   }
   saveSettings(){return setSetting('reader',this.settings).catch(this.onError);}
+  // Quark-style immersive chrome: the bars float over the text and slip away when idle.
+  toggleChrome(force){
+    const hidden=typeof force==='boolean'?force:!this.root.classList.contains('chrome-hidden');
+    this.root.classList.toggle('chrome-hidden',hidden);
+    for(const bar of this.root.querySelectorAll('.reader-header,.reader-footer'))bar.inert=hidden;
+    clearTimeout(this.chromeTimer);
+    if(!hidden)this.chromeTimer=setTimeout(()=>{if(!this.root.querySelector('.reader-panel:not([hidden])'))this.toggleChrome(true);},3200);
+    return hidden;
+  }
   panel(which){
+    if(which)this.toggleChrome(false);
     for(const name of ['settings','toc'])this.root.querySelector('#reader-'+name).hidden=which!==name;
     this.root.querySelector('.reader-scrim').hidden=!which;
     if(which==='toc'){
@@ -93,12 +103,13 @@ export class Reader{
       let restoring=true;
       this.flip.on('flip',e=>{this.page=e.data;if(!restoring){this.offset=this.pages[e.data]?.start??this.offset;this.persist();}this.updatePosition();});this.flip.loadFromHTML(elements);restoring=false;this.bindBoundaryGesture(host,width);
     }
+    this.toggleChrome(false);clearTimeout(this.chromeTimer);this.chromeTimer=setTimeout(()=>{if(!this.root.querySelector('.reader-panel:not([hidden])'))this.toggleChrome(true);},2600);
     this.updatePosition();await this.persist();this.markChapter();
   }
   bindBoundaryGesture(host,width){
     let pointer;host.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY,index:this.currentPage()};});
     host.addEventListener('pointerup',e=>{if(!pointer)return;const p=pointer,dx=e.clientX-p.x,dy=Math.abs(e.clientY-p.y);pointer=null;
-      if(Math.abs(dx)<18&&dy<18){const x=e.clientX-host.getBoundingClientRect().left;if(x>width*.35&&x<width*.65)this.panel('settings');}
+      if(Math.abs(dx)<18&&dy<18){const x=e.clientX-host.getBoundingClientRect().left;if(x>width*.35&&x<width*.65)this.toggleChrome();}
       const toNextChapter=dx<-55&&dy<90&&p.index===this.pages.length-1&&this.chapterIndex<this.chapters.length-1;
       const toPrevChapter=dx>55&&dy<90&&p.index===0&&this.chapterIndex>0;
       if(toNextChapter)this.jumpChapter(1);
@@ -183,5 +194,5 @@ export class Reader{
   }
   motion(){return reducedMotion()?'auto':'smooth';}
   persist(){return saveProgress(this.book.id,this.offset).catch(this.onError);}
-  async close(){++this.generation;clearTimeout(this.resizeTimer);this.capturePosition();await this.persist();this.destroyView();this.root?.remove();document.body.classList.remove('reading');document.removeEventListener('keydown',this.keyHandler);window.removeEventListener('resize',this.resizeHandler);document.removeEventListener('visibilitychange',this.hideHandler);this.onClose();}
+  async close(){++this.generation;clearTimeout(this.resizeTimer);clearTimeout(this.chromeTimer);this.capturePosition();await this.persist();this.destroyView();this.root?.remove();document.body.classList.remove('reading');document.removeEventListener('keydown',this.keyHandler);window.removeEventListener('resize',this.resizeHandler);document.removeEventListener('visibilitychange',this.hideHandler);this.onClose();}
 }
