@@ -216,6 +216,38 @@ function releaseAt(doc, direction, fraction = 0.5) {
       log('READY phase=toc-scroll');
       return;
     }
+    if (phase === 'bar') {
+      // Keep the chrome on screen so the bar can be photographed: re-tap whenever it auto-hides.
+      const host = rdoc.querySelector('#flip-host') || rdoc.querySelector('.reading-stage');
+      const rect = host.getBoundingClientRect();
+      const tap = () => {
+        const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+        host.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: cx, clientY: cy, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0 }));
+        host.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, clientX: cx, clientY: cy, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0 }));
+      };
+      setInterval(() => { if (rdoc.querySelector('#reader').classList.contains('chrome-hidden')) tap(); }, 900);
+      log('bar: keep-alive started, waiting for the next screenshot');
+      log('READY phase=bar');
+      return;
+    }
+    if (phase === 'quick-tools') {
+      const rect = (el) => { const r = el.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}@${Math.round(r.left)},${Math.round(r.top)}`; };
+      const tools = [...rdoc.querySelectorAll('.quick-tools button')];
+      log(`quick-tools: count=${tools.length} ` + tools.map((b) => `${(b.textContent || '').trim()}=${rect(b)}`).join(' | '));
+      const fontBtn = rdoc.querySelector('[data-quick="font"]');
+      if (fontBtn) { fontBtn.click(); await sleep(900); }
+      const panel = rdoc.querySelector('#reader-settings');
+      const focused = rdoc.querySelector('.panel-focus');
+      const slider = rdoc.querySelector('#font-size');
+      log(`quick-tools: after 字号 open=${!panel.hasAttribute('hidden')} chromeHidden=${rdoc.querySelector('#reader').classList.contains('chrome-hidden')}`
+        + ` focusBlock=${focused ? focused.className : '-'} slider=${slider ? rect(slider) : '-'}`);
+      const themeBtn = rdoc.querySelector('[data-quick="theme"]');
+      if (themeBtn) { themeBtn.click(); await sleep(900); }
+      const focusedTheme = rdoc.querySelector('.panel-focus');
+      log(`quick-tools: after 背景 focusBlock=${focusedTheme ? focusedTheme.className : '-'} swatch=${rdoc.querySelector('.theme-options button') ? rect(rdoc.querySelector('.theme-options button')) : '-'}`);
+      log('READY phase=quick-tools');
+      return;
+    }
     if (phase === 'chrome-immersive') {
       const host = rdoc.querySelector('#flip-host') || rdoc.querySelector('.reading-stage');
       const rect = host.getBoundingClientRect();
