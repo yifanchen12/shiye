@@ -105,3 +105,13 @@ body{background:#f4f6f5}.app-sidebar{width:220px;position:fixed;inset:0 auto 0 0
 /* 夸克第 6 轮：边缘手势提示气泡（左＝亮度、右＝字号） */
 .gesture-hud{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%) scale(.96);z-index:9;padding:8px 16px;border-radius:999px;background:color-mix(in srgb,var(--ink) 86%,transparent);color:var(--paper);font-size:12px;letter-spacing:.02em;opacity:0;pointer-events:none;transition:opacity .16s ease,transform .16s ease}
 .gesture-hud[data-on]{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+/* 质感第 1 轮：纸面暖光渐变 + 极细颗粒 + 分层墨影（把"白得发死"变成有温度的纸） */
+:root{--paper-glow:#fffdf6;--shadow-ink:0 1px 2px #16281f0a,0 18px 42px -24px #16281f3d;--shadow-lift:0 2px 6px #16281f12,0 24px 46px -22px #16281f42}
+html{background:radial-gradient(900px 620px at 8% -6%,#fffdf6 0%,#faf7ec 34%,#f3f2e8 62%,#eaeee6 100%) fixed;background-color:#eef1ea}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.1;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+.app-sidebar,.app-workspace,.mobile-nav,header,.footer,.site-footer{position:relative;z-index:1}
+.search-box,.ranking-board,.library-card,.settings-card,.continue-card,.book-dialog,.board,.feed-card{box-shadow:var(--shadow-ink)}
+.site-header{border-bottom:0;box-shadow:0 1px 0 #16281f0f}
+.app-sidebar{background:linear-gradient(180deg,#fffdf7,#f7f6ec);border-right:0;box-shadow:1px 0 0 #16281f0d,18px 0 44px -34px #16281f3a}
+.book-card:hover .cover-button{box-shadow:var(--shadow-lift)}
