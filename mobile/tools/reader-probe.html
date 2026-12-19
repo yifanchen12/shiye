@@ -230,6 +230,29 @@ function releaseAt(doc, direction, fraction = 0.5) {
       log('READY phase=bar');
       return;
     }
+    if (phase === 'auto-turn') {
+      const bar = rdoc.querySelector('.reader-progress');
+      const pct = () => Number(bar.getAttribute('aria-valuenow'));
+      const toggle = rdoc.querySelector('#auto-turn');
+      const speed = rdoc.querySelector('#auto-speed');
+      log('auto: initial pct=' + pct() + ' checked=' + toggle.checked + ' speed=' + speed.value);
+      speed.value = '3';
+      speed.dispatchEvent(new Event('input', { bubbles: true }));
+      speed.dispatchEvent(new Event('change', { bubbles: true }));
+      toggle.checked = true;
+      toggle.dispatchEvent(new Event('change', { bubbles: true }));
+      await sleep(400);
+      log('auto: enabled pct=' + pct() + ' checked=' + rdoc.querySelector('#auto-turn').checked);
+      await sleep(7500);
+      log('auto: after 7.5s pct=' + pct() + ' pos=' + position(rdoc));
+      toggle.checked = false;
+      toggle.dispatchEvent(new Event('change', { bubbles: true }));
+      const stoppedAt = pct();
+      await sleep(4200);
+      log('auto: after stop 4.2s pct=' + pct() + ' (stoppedAt=' + stoppedAt + ')');
+      log('READY phase=auto-turn');
+      return;
+    }
     if (phase === 'night-bright') {
       const root = rdoc.querySelector('#reader');
       const dim = rdoc.querySelector('.reader-dim');
