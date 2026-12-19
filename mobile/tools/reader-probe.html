@@ -230,6 +230,46 @@ function releaseAt(doc, direction, fraction = 0.5) {
       log('READY phase=bar');
       return;
     }
+    if (phase === 'night-bright') {
+      const root = rdoc.querySelector('#reader');
+      const dim = rdoc.querySelector('.reader-dim');
+      const pop = rdoc.querySelector('.brightness-pop');
+      const snap = (label) => {
+        const cs = frame.contentWindow.getComputedStyle(root);
+        const dimCs = frame.contentWindow.getComputedStyle(dim);
+        log(`${label}: themeNight=${root.querySelector('[data-reader="night"]').getAttribute('aria-pressed')}`
+          + ` paper=${cs.getPropertyValue('--paper').trim()} dimOpacity=${dimCs.opacity}`
+          + ` popHidden=${pop.hidden} slider=${pop.querySelector('#brightness').value}`);
+      };
+      snap('night: initial');
+      rdoc.querySelector('[data-reader="night"]').click();
+      await sleep(400);
+      snap('night: after toggle');
+      rdoc.querySelector('[data-reader="night"]').click();
+      await sleep(400);
+      snap('night: after toggle back');
+      rdoc.querySelector('[data-quick="bright"]').click();
+      await sleep(300);
+      snap('bright: popover open');
+      const slider = pop.querySelector('#brightness');
+      slider.value = '45';
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      await sleep(300);
+      snap('bright: slider 45');
+      slider.dispatchEvent(new Event('change', { bubbles: true }));
+      await sleep(200);
+      log('bright: saved brightness=' + (frame.contentDocument.defaultView.localStorage ? 'n/a' : 'n/a'));
+      const header = rdoc.querySelector('.reader-header');
+      const headOverflow = header.scrollWidth - header.clientWidth;
+      log(`night: header overflow=${headOverflow} width=${Math.round(header.getBoundingClientRect().width)}`
+        + ` buttons=` + [...header.querySelectorAll('button')].map((b) => `${Math.round(b.getBoundingClientRect().width)}x${Math.round(b.getBoundingClientRect().height)}`).join(','));
+      const quick = [...rdoc.querySelectorAll('.quick-tools button')];
+      const row = rdoc.querySelector('.quick-tools');
+      log('night: quick row count=' + quick.length + ' widths=' + quick.map((b) => Math.round(b.getBoundingClientRect().width)).join(',')
+        + ` rowOverflow=${Math.round(row.scrollWidth - row.clientWidth)} rowWidth=${Math.round(row.getBoundingClientRect().width)}`);
+      log('READY phase=night-bright');
+      return;
+    }
     if (phase === 'progress') {
       const bar = rdoc.querySelector('.reader-progress');
       const rect = (el) => { const r = el.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}@${Math.round(r.left)},${Math.round(r.top)}`; };

@@ -19,7 +19,7 @@ export class Reader{
     this.book=book;this.text=await getText(book.id);
     if(!this.text)throw new Error('这本书的正文未保存在本机，请重新下载或导入');
     this.chapters=splitChapters(this.text);this.offset=Math.min(book.offset||0,this.text.length-1);
-    this.settings={fontSize:20,lineHeight:1.9,theme:'paper',font:'serif',mode:'curl',...(await getSetting('reader'))};
+    this.settings={fontSize:20,lineHeight:1.9,theme:'paper',font:'serif',mode:'curl',brightness:100,lastLightTheme:'paper',...(await getSetting('reader'))};
     this.settings.mode=readingMode(this.settings.mode);this.mount();await document.fonts.ready;await this.layout();
     this.keyHandler=e=>{if(e.target.closest('input,select,textarea')||e.key===' '&&e.target.closest('button'))return;if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();this.next();}if(e.key==='ArrowLeft'){e.preventDefault();this.prev();}if(e.key==='Escape')this.close();};
     this.resizeHandler=()=>{clearTimeout(this.resizeTimer);this.resizeTimer=setTimeout(()=>this.layout().catch(this.onError),180);};
@@ -27,14 +27,17 @@ export class Reader{
   }
   mount(){
     this.root=document.createElement('section');this.root.id='reader';this.root.setAttribute('aria-label',`阅读《${this.book.title}》`);
-    this.root.innerHTML=`<header class="reader-header"><button class="quiet" data-reader="close" aria-label="返回书库">← 书库</button><span>${escapeHTML(this.book.title)}</span><button class="quiet" data-reader="settings" aria-label="阅读设置">Aa 设置</button></header><div class="reading-stage"></div><footer class="reader-footer"><span id="reader-position"></span><div class="quick-tools"><button class="quiet" data-reader="prev" aria-label="上一页">←</button><button data-quick="toc"><b aria-hidden="true">☰</b><span>目录</span></button><button data-quick="font"><b aria-hidden="true">A</b><span>字号</span></button><button data-quick="line"><b aria-hidden="true">≡</b><span>行距</span></button><button data-quick="mode"><b aria-hidden="true">⇄</b><span>翻页</span></button><button data-quick="theme"><b aria-hidden="true">◐</b><span>背景</span></button><button class="quiet" data-reader="next" aria-label="下一页">→</button></div></footer><div class="reader-progress" role="slider" tabindex="0" aria-label="阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><span class="progress-bubble">0%</span></div><div class="reader-scrim" hidden></div><aside class="reader-panel" id="reader-settings" aria-label="阅读设置" hidden><div class="panel-title"><div><span class="panel-kicker">READING PREFERENCES</span><h2>阅读设置</h2></div><button class="quiet" data-reader="dismiss">完成</button></div><div class="setting-label">翻页方式</div><div class="reading-modes" role="group" aria-label="翻页方式">${MODES.map(([id,name,note])=>`<button data-mode="${id}" aria-pressed="${this.settings.mode===id}"><span class="mode-symbol mode-${id}" aria-hidden="true"></span><strong>${name}</strong><small>${note}</small></button>`).join('')}</div><label class="setting-line">字号 <input id="font-size" type="range" min="14" max="34" step="1" value="${this.settings.fontSize}"><output id="font-value">${this.settings.fontSize}</output></label><label class="setting-line">行距 <input id="line-height" type="range" min="1.3" max="2.5" step="0.1" value="${this.settings.lineHeight}"><output id="line-value">${this.settings.lineHeight}</output></label><div class="setting-label">阅读背景</div><div class="theme-options">${THEMES.map(t=>`<button data-theme="${t.id}" style="--swatch:${t.background};color:${t.ink}" aria-label="${t.name}背景">${t.name}</button>`).join('')}</div><label class="setting-line">字体 <select id="reader-font"><option value="serif">宋体</option><option value="sans">黑体</option></select></label><p class="panel-note">翻页方式、背景、字号与阅读位置自动保存在本机。</p></aside><aside class="reader-panel toc-panel" id="reader-toc" aria-label="章节目录" hidden><div class="panel-title"><h2>目录 <small>${this.chapters.length} 章</small></h2><button class="quiet" data-reader="dismiss">完成</button></div><div class="toc-list">${this.chapters.map((ch,i)=>`<button data-chapter="${i}">${escapeHTML(ch.title)}</button>`).join('')}</div></aside>`;
+    this.root.innerHTML=`<header class="reader-header"><button class="quiet" data-reader="close" aria-label="返回书库">← 书库</button><span>${escapeHTML(this.book.title)}</span><button class="quiet" data-reader="night" aria-label="夜间模式" aria-pressed="false"><span aria-hidden="true">☾</span> 夜间</button><button class="quiet" data-reader="settings" aria-label="阅读设置">Aa 设置</button></header><div class="reading-stage"></div><div class="reader-dim" aria-hidden="true"></div><div class="brightness-pop" hidden><span aria-hidden="true">☀</span><input id="brightness" type="range" min="15" max="100" step="1" value="100" aria-label="屏幕亮度"><output id="brightness-value">100</output></div><footer class="reader-footer"><span id="reader-position"></span><div class="quick-tools"><button class="quiet" data-reader="prev" aria-label="上一页">←</button><button data-quick="toc"><b aria-hidden="true">☰</b><span>目录</span></button><button data-quick="font"><b aria-hidden="true">A</b><span>字号</span></button><button data-quick="line"><b aria-hidden="true">≡</b><span>行距</span></button><button data-quick="mode"><b aria-hidden="true">⇄</b><span>翻页</span></button><button data-quick="theme"><b aria-hidden="true">◐</b><span>背景</span></button><button data-quick="bright"><b aria-hidden="true">◑</b><span>亮度</span></button><button class="quiet" data-reader="next" aria-label="下一页">→</button></div></footer><div class="reader-progress" role="slider" tabindex="0" aria-label="阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><span class="progress-bubble">0%</span></div><div class="reader-scrim" hidden></div><aside class="reader-panel" id="reader-settings" aria-label="阅读设置" hidden><div class="panel-title"><div><span class="panel-kicker">READING PREFERENCES</span><h2>阅读设置</h2></div><button class="quiet" data-reader="dismiss">完成</button></div><div class="setting-label">翻页方式</div><div class="reading-modes" role="group" aria-label="翻页方式">${MODES.map(([id,name,note])=>`<button data-mode="${id}" aria-pressed="${this.settings.mode===id}"><span class="mode-symbol mode-${id}" aria-hidden="true"></span><strong>${name}</strong><small>${note}</small></button>`).join('')}</div><label class="setting-line">字号 <input id="font-size" type="range" min="14" max="34" step="1" value="${this.settings.fontSize}"><output id="font-value">${this.settings.fontSize}</output></label><label class="setting-line">行距 <input id="line-height" type="range" min="1.3" max="2.5" step="0.1" value="${this.settings.lineHeight}"><output id="line-value">${this.settings.lineHeight}</output></label><div class="setting-label">阅读背景</div><div class="theme-options">${THEMES.map(t=>`<button data-theme="${t.id}" style="--swatch:${t.background};color:${t.ink}" aria-label="${t.name}背景">${t.name}</button>`).join('')}</div><label class="setting-line">字体 <select id="reader-font"><option value="serif">宋体</option><option value="sans">黑体</option></select></label><p class="panel-note">翻页方式、背景、字号与阅读位置自动保存在本机。</p></aside><aside class="reader-panel toc-panel" id="reader-toc" aria-label="章节目录" hidden><div class="panel-title"><h2>目录 <small>${this.chapters.length} 章</small></h2><button class="quiet" data-reader="dismiss">完成</button></div><div class="toc-list">${this.chapters.map((ch,i)=>`<button data-chapter="${i}">${escapeHTML(ch.title)}</button>`).join('')}</div></aside>`;
     document.body.append(this.root);document.body.classList.add('reading');this.bindProgress();
+    this.root.addEventListener('input',e=>{if(e.target.id!=='brightness')return;this.settings.brightness=Number(e.target.value)||100;this.applySettings();});
+    this.root.addEventListener('change',e=>{if(e.target.id==='brightness')this.saveSettings();});
     this.root.addEventListener('click',e=>{
       const action=e.target.closest('[data-reader]')?.dataset.reader;
       if(action==='close')this.close();if(action==='next')this.next();if(action==='prev')this.prev();
       if(action==='settings'||action==='toc')this.panel(action);
       const quick=e.target.closest('[data-quick]')?.dataset.quick;
-      if(quick){if(quick==='toc')this.panel('toc');else{this.panel('settings');this.focusSetting(quick);}}if(action==='dismiss'||e.target.classList.contains('reader-scrim'))this.panel();
+      if(quick){if(quick==='toc')this.panel('toc');else if(quick==='bright')this.toggleBrightness();else{this.panel('settings');this.focusSetting(quick);}}
+      if(e.target.closest('[data-reader="night"]'))this.toggleNight();if(action==='dismiss'||e.target.classList.contains('reader-scrim'))this.panel();
       const theme=e.target.closest('[data-theme]')?.dataset.theme;if(theme){this.settings.theme=theme;this.applySettings();this.saveSettings();}
       const mode=e.target.closest('[data-mode]')?.dataset.mode;if(mode&&mode!==this.settings.mode){this.capturePosition();this.settings.mode=mode;this.saveSettings();this.layout().catch(this.onError);}
       const chapter=e.target.closest('[data-chapter]')?.dataset.chapter;if(chapter!==undefined){this.offset=this.chapters[Number(chapter)].start;this.panel();this.layout().catch(this.onError);}
@@ -53,6 +56,11 @@ export class Reader{
     this.root.style.setProperty('--reader-size',this.settings.fontSize+'px');this.root.style.setProperty('--reader-line',this.settings.lineHeight);
     this.root.style.setProperty('--reader-font',this.settings.font==='sans'?'"PingFang SC","Microsoft YaHei",system-ui,sans-serif':'"Noto Serif CJK SC","Songti SC",SimSun,serif');
     this.root.querySelectorAll('[data-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===theme.id)));
+    const brightness=Math.max(15,Math.min(100,Number(this.settings.brightness)||100));
+    this.root.style.setProperty('--dim',String(((100-brightness)/100)*0.62));
+    this.root.querySelector('[data-reader="night"]')?.setAttribute('aria-pressed',String(theme.id==='night'));
+    const slider=this.root.querySelector('#brightness'),out=this.root.querySelector('#brightness-value');
+    if(slider)slider.value=String(brightness);if(out)out.textContent=String(brightness);
     this.root.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===this.settings.mode)));
   }
   saveSettings(){return setSetting('reader',this.settings).catch(this.onError);}
@@ -67,9 +75,22 @@ export class Reader{
     setTimeout(()=>block.classList.remove('panel-focus'),1200);
     block.scrollIntoView({block:'center',behavior:reducedMotion()?'auto':'smooth'});
   }
+  // Night / eye-care toggle plus a real dim layer, so the brightness entry is never a dead button.
+  toggleNight(){
+    if(this.settings.theme==='night')this.settings.theme=this.settings.lastLightTheme||'paper';
+    else{this.settings.lastLightTheme=this.settings.theme;this.settings.theme='night';}
+    this.applySettings();this.saveSettings();
+  }
+  toggleBrightness(force){
+    const pop=this.root.querySelector('.brightness-pop');
+    const show=typeof force==='boolean'?force:pop.hidden;
+    pop.hidden=!show;
+    if(show){this.toggleChrome(false);const slider=pop.querySelector('#brightness');slider?.focus();slider?.select?.();}
+  }
   toggleChrome(force){
     const hidden=typeof force==='boolean'?force:!this.root.classList.contains('chrome-hidden');
     this.root.classList.toggle('chrome-hidden',hidden);
+    if(hidden)this.root.querySelector('.brightness-pop').hidden=true;
     for(const bar of this.root.querySelectorAll('.reader-header,.reader-footer'))bar.inert=hidden;
     clearTimeout(this.chromeTimer);
     if(!hidden)this.chromeTimer=setTimeout(()=>{if(!this.root.querySelector('.reader-panel:not([hidden])'))this.toggleChrome(true);},3200);
