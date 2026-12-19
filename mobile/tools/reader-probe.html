@@ -218,6 +218,8 @@ function releaseAt(doc, direction, fraction = 0.5) {
     }
     if (phase === 'bar') {
       // Keep the chrome on screen so the bar can be photographed: re-tap whenever it auto-hides.
+      // Optional knobs for stills: night=1, panel=settings|toc, bright=<15..100>.
+      const params = new URLSearchParams(location.search);
       const host = rdoc.querySelector('#flip-host') || rdoc.querySelector('.reading-stage');
       const rect = host.getBoundingClientRect();
       const tap = () => {
@@ -225,8 +227,24 @@ function releaseAt(doc, direction, fraction = 0.5) {
         host.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: cx, clientY: cy, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0 }));
         host.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, clientX: cx, clientY: cy, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0 }));
       };
-      setInterval(() => { if (rdoc.querySelector('#reader').classList.contains('chrome-hidden')) tap(); }, 900);
-      log('bar: keep-alive started, waiting for the next screenshot');
+      if (params.get('night') === '1') { const n = rdoc.querySelector('[data-reader="night"]'); if (n.getAttribute('aria-pressed') !== 'true') n.click(); }
+      const bright = params.get('bright');
+      const panel = params.get('panel');
+      if (bright) {
+        rdoc.querySelector('[data-quick="bright"]').click();
+        await sleep(150);
+        const slider = rdoc.querySelector('#brightness');
+        slider.value = bright;
+        slider.dispatchEvent(new Event('input', { bubbles: true }));
+        slider.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (panel) rdoc.querySelector(panel === 'toc' ? '.quick-tools [data-quick="toc"]' : '[data-reader="settings"]').click();
+      setInterval(() => {
+        if (rdoc.querySelector('#reader').classList.contains('chrome-hidden')) tap();
+        const pop = rdoc.querySelector('.brightness-pop');
+        if (bright && pop.hidden) rdoc.querySelector('[data-quick="bright"]').click();
+      }, 900);
+      log('bar: keep-alive started (night=' + (params.get('night') || '-') + ' bright=' + (bright || '-') + ' panel=' + (panel || '-') + ')');
       log('READY phase=bar');
       return;
     }
