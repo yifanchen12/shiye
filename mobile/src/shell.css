@@ -75,3 +75,13 @@ body{background:#f4f6f5}.app-sidebar{width:220px;position:fixed;inset:0 auto 0 0
 .quick-tools button:active{background:color-mix(in srgb,var(--ink) 12%,transparent)}
 .quick-tools button[data-reader="prev"],.quick-tools button[data-reader="next"]{min-width:38px;font-size:15px;opacity:.6}
 .panel-focus{outline:2px solid color-mix(in srgb,var(--ink) 32%,transparent);outline-offset:4px;border-radius:10px;transition:outline-color .3s ease}
+
+/* 夸克第 3 轮：贴底的可拖进度线与百分比气泡 */
+.reader-progress{position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom);height:18px;z-index:8;cursor:pointer;touch-action:none;outline-offset:-4px}
+.reader-progress:before{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:color-mix(in srgb,var(--ink) 11%,transparent)}
+.reader-progress i{position:absolute;left:0;bottom:0;height:3px;width:var(--progress,0%);max-width:100%;background:color-mix(in srgb,var(--ink) 40%,transparent);border-radius:0 3px 3px 0;transition:width .18s ease}
+.reader-progress[data-drag] i{transition:none}
+.reader-progress .progress-bubble{position:absolute;bottom:14px;transform:translateX(-50%);padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--ink) 88%,transparent);color:var(--paper);font-size:10px;line-height:1.5;opacity:0;transition:opacity .15s ease;pointer-events:none}
+.reader-progress[data-drag] .progress-bubble{opacity:1}
+.reader-progress:focus-visible{outline:none}
+.reader-progress:focus-visible i{box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 26%,transparent)}

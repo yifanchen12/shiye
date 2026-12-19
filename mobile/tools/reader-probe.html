@@ -230,6 +230,32 @@ function releaseAt(doc, direction, fraction = 0.5) {
       log('READY phase=bar');
       return;
     }
+    if (phase === 'progress') {
+      const bar = rdoc.querySelector('.reader-progress');
+      const rect = (el) => { const r = el.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}@${Math.round(r.left)},${Math.round(r.top)}`; };
+      const state = (label) => log(`${label}: pos=${position(rdoc)} aria=${bar.getAttribute('aria-valuenow')} fill=${bar.style.getPropertyValue('--progress') || '-'}`
+        + ` bubble=${bar.querySelector('.progress-bubble').textContent} dragging=${bar.dataset.drag || '-'}`);
+      state('progress: initial');
+      log('progress: bar=' + rect(bar));
+      const y = bar.getBoundingClientRect().top + 6;
+      const fire = (type, x, extra = {}) => bar.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 3, pointerType: 'mouse', isPrimary: true, button: 0, ...extra }));
+      fire('pointerdown', bar.getBoundingClientRect().left + bar.getBoundingClientRect().width * 0.62);
+      await sleep(200);
+      state('progress: during drag 62%');
+      fire('pointermove', bar.getBoundingClientRect().left + bar.getBoundingClientRect().width * 0.7);
+      await sleep(150);
+      state('progress: after move 70%');
+      fire('pointerup', bar.getBoundingClientRect().left + bar.getBoundingClientRect().width * 0.7);
+      await sleep(1200);
+      state('progress: after release');
+      log('progress: chapter after jump=' + position(rdoc));
+      bar.focus();
+      bar.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      await sleep(1200);
+      state('progress: after ArrowRight');
+      log('READY phase=progress');
+      return;
+    }
     if (phase === 'quick-tools') {
       const rect = (el) => { const r = el.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}@${Math.round(r.left)},${Math.round(r.top)}`; };
       const tools = [...rdoc.querySelectorAll('.quick-tools button')];
