@@ -27,8 +27,8 @@ export class Reader{
   }
   mount(){
     this.root=document.createElement('section');this.root.id='reader';this.root.setAttribute('aria-label',`阅读《${this.book.title}》`);
-    this.root.innerHTML=`<header class="reader-header"><button class="quiet" data-reader="close" aria-label="返回书库">← 书库</button><span>${escapeHTML(this.book.title)}</span><button class="quiet" data-reader="night" aria-label="夜间模式" aria-pressed="false"><span aria-hidden="true">☾</span> 夜间</button><button class="quiet" data-reader="settings" aria-label="阅读设置">Aa 设置</button></header><div class="reading-stage"></div><div class="reader-dim" aria-hidden="true"></div><div class="brightness-pop" hidden><span aria-hidden="true">☀</span><input id="brightness" type="range" min="15" max="100" step="1" value="100" aria-label="屏幕亮度"><output id="brightness-value">100</output></div><footer class="reader-footer"><span id="reader-position"></span><div class="quick-tools"><button class="quiet" data-reader="prev" aria-label="上一页">←</button><button data-quick="toc"><b aria-hidden="true">☰</b><span>目录</span></button><button data-quick="font"><b aria-hidden="true">A</b><span>字号</span></button><button data-quick="line"><b aria-hidden="true">≡</b><span>行距</span></button><button data-quick="mode"><b aria-hidden="true">⇄</b><span>翻页</span></button><button data-quick="theme"><b aria-hidden="true">◐</b><span>背景</span></button><button data-quick="bright"><b aria-hidden="true">◑</b><span>亮度</span></button><button class="quiet" data-reader="next" aria-label="下一页">→</button></div></footer><div class="reader-progress" role="slider" tabindex="0" aria-label="阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><span class="progress-bubble">0%</span></div><div class="reader-scrim" hidden></div><aside class="reader-panel" id="reader-settings" aria-label="阅读设置" hidden><div class="panel-title"><div><span class="panel-kicker">READING PREFERENCES</span><h2>阅读设置</h2></div><button class="quiet" data-reader="dismiss">完成</button></div><div class="setting-label">翻页方式</div><div class="reading-modes" role="group" aria-label="翻页方式">${MODES.map(([id,name,note])=>`<button data-mode="${id}" aria-pressed="${this.settings.mode===id}"><span class="mode-symbol mode-${id}" aria-hidden="true"></span><strong>${name}</strong><small>${note}</small></button>`).join('')}</div><label class="setting-line">字号 <input id="font-size" type="range" min="14" max="34" step="1" value="${this.settings.fontSize}"><output id="font-value">${this.settings.fontSize}</output></label><label class="setting-line">行距 <input id="line-height" type="range" min="1.3" max="2.5" step="0.1" value="${this.settings.lineHeight}"><output id="line-value">${this.settings.lineHeight}</output></label><label class="setting-line">自动翻页 <input id="auto-turn" type="checkbox"${this.settings.autoTurn?' checked':''} aria-label="自动翻页"><output id="auto-value">${this.settings.autoTurn?'开':'关'}</output></label><label class="setting-line">翻页间隔 <input id="auto-speed" type="range" min="3" max="60" step="1" value="${this.settings.autoSpeed}"><output id="auto-speed-value">${this.settings.autoSpeed}s</output></label><div class="setting-label">阅读背景</div><div class="theme-options">${THEMES.map(t=>`<button data-theme="${t.id}" style="--swatch:${t.background};color:${t.ink}" aria-label="${t.name}背景">${t.name}</button>`).join('')}</div><label class="setting-line">字体 <select id="reader-font"><option value="serif">宋体</option><option value="sans">黑体</option></select></label><p class="panel-note">翻页方式、背景、字号与阅读位置自动保存在本机。</p></aside><aside class="reader-panel toc-panel" id="reader-toc" aria-label="章节目录" hidden><div class="panel-title"><h2>目录 <small>${this.chapters.length} 章</small></h2><button class="quiet" data-reader="dismiss">完成</button></div><div class="toc-list">${this.chapters.map((ch,i)=>`<button data-chapter="${i}">${escapeHTML(ch.title)}</button>`).join('')}</div></aside>`;
-    document.body.append(this.root);document.body.classList.add('reading');this.bindProgress();
+    this.root.innerHTML=`<header class="reader-header"><button class="quiet" data-reader="close" aria-label="返回书库">← 书库</button><span>${escapeHTML(this.book.title)}</span><button class="quiet" data-reader="night" aria-label="夜间模式" aria-pressed="false"><span aria-hidden="true">☾</span> 夜间</button><button class="quiet" data-reader="settings" aria-label="阅读设置">Aa 设置</button></header><div class="reading-stage"></div><div class="reader-dim" aria-hidden="true"></div><div class="gesture-hud" role="status" aria-live="polite"></div><div class="brightness-pop" hidden><span aria-hidden="true">☀</span><input id="brightness" type="range" min="15" max="100" step="1" value="100" aria-label="屏幕亮度"><output id="brightness-value">100</output></div><footer class="reader-footer"><span id="reader-position"></span><div class="quick-tools"><button class="quiet" data-reader="prev" aria-label="上一页">←</button><button data-quick="toc"><b aria-hidden="true">☰</b><span>目录</span></button><button data-quick="font"><b aria-hidden="true">A</b><span>字号</span></button><button data-quick="line"><b aria-hidden="true">≡</b><span>行距</span></button><button data-quick="mode"><b aria-hidden="true">⇄</b><span>翻页</span></button><button data-quick="theme"><b aria-hidden="true">◐</b><span>背景</span></button><button data-quick="bright"><b aria-hidden="true">◑</b><span>亮度</span></button><button class="quiet" data-reader="next" aria-label="下一页">→</button></div></footer><div class="reader-progress" role="slider" tabindex="0" aria-label="阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><span class="progress-bubble">0%</span></div><div class="reader-scrim" hidden></div><aside class="reader-panel" id="reader-settings" aria-label="阅读设置" hidden><div class="panel-title"><div><span class="panel-kicker">READING PREFERENCES</span><h2>阅读设置</h2></div><button class="quiet" data-reader="dismiss">完成</button></div><div class="setting-label">翻页方式</div><div class="reading-modes" role="group" aria-label="翻页方式">${MODES.map(([id,name,note])=>`<button data-mode="${id}" aria-pressed="${this.settings.mode===id}"><span class="mode-symbol mode-${id}" aria-hidden="true"></span><strong>${name}</strong><small>${note}</small></button>`).join('')}</div><label class="setting-line">字号 <input id="font-size" type="range" min="14" max="34" step="1" value="${this.settings.fontSize}"><output id="font-value">${this.settings.fontSize}</output></label><label class="setting-line">行距 <input id="line-height" type="range" min="1.3" max="2.5" step="0.1" value="${this.settings.lineHeight}"><output id="line-value">${this.settings.lineHeight}</output></label><label class="setting-line">自动翻页 <input id="auto-turn" type="checkbox"${this.settings.autoTurn?' checked':''} aria-label="自动翻页"><output id="auto-value">${this.settings.autoTurn?'开':'关'}</output></label><label class="setting-line">翻页间隔 <input id="auto-speed" type="range" min="3" max="60" step="1" value="${this.settings.autoSpeed}"><output id="auto-speed-value">${this.settings.autoSpeed}s</output></label><div class="setting-label">阅读背景</div><div class="theme-options">${THEMES.map(t=>`<button data-theme="${t.id}" style="--swatch:${t.background};color:${t.ink}" aria-label="${t.name}背景">${t.name}</button>`).join('')}</div><label class="setting-line">字体 <select id="reader-font"><option value="serif">宋体</option><option value="sans">黑体</option></select></label><p class="panel-note">翻页方式、背景、字号与阅读位置自动保存在本机。</p></aside><aside class="reader-panel toc-panel" id="reader-toc" aria-label="章节目录" hidden><div class="panel-title"><h2>目录 <small>${this.chapters.length} 章</small></h2><button class="quiet" data-reader="dismiss">完成</button></div><div class="toc-list">${this.chapters.map((ch,i)=>`<button data-chapter="${i}">${escapeHTML(ch.title)}</button>`).join('')}</div></aside>`;
+    document.body.append(this.root);document.body.classList.add('reading');this.bindProgress();this.bindEdgeGestures();
     this.root.addEventListener('input',e=>{
       if(e.target.id==='brightness'){this.settings.brightness=Number(e.target.value)||100;this.applySettings();return;}
       if(e.target.id==='auto-speed'){this.settings.autoSpeed=Number(e.target.value)||12;this.applySettings();if(this.settings.autoTurn)this.startAuto();}
@@ -163,6 +163,38 @@ export class Reader{
     this.updatePosition();await this.persist();this.markChapter();this.syncAuto();
   }
   // Quark-style progress line: drag anywhere along the bottom edge to jump through the book.
+  // Quark-style edge gestures: drag up/down near the left edge for brightness, the right edge for type size.
+  bindEdgeGestures(){
+    const zone=26,host=this.root.querySelector('.reading-stage');
+    const hud=this.root.querySelector('.gesture-hud');
+    let drag=null;
+    const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+    const showHud=text=>{hud.textContent=text;hud.dataset.on='1';clearTimeout(this.hudTimer);this.hudTimer=setTimeout(()=>{delete hud.dataset.on;},900);};
+    host.addEventListener('pointerdown',e=>{
+      const rect=this.root.getBoundingClientRect();
+      const fromLeft=e.clientX-rect.left<zone,fromRight=rect.right-e.clientX<zone;
+      if(!fromLeft&&!fromRight)return;
+      drag={edge:fromLeft?'bright':'font',x:e.clientX,y:e.clientY,bright:Number(this.settings.brightness)||100,size:Number(this.settings.fontSize)||20,active:false};
+    });
+    host.addEventListener('pointermove',e=>{
+      if(!drag)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(!drag.active){
+        if(Math.abs(dy)<8||Math.abs(dy)<Math.abs(dx)*1.2)return;
+        drag.active=true;
+      }
+      if(drag.edge==='bright'){
+        this.settings.brightness=Math.round(clamp(drag.bright-dy*0.5,15,100));
+        this.applySettings();showHud(`亮度 ${this.settings.brightness}%`);
+      }else{
+        this.settings.fontSize=Math.round(clamp(drag.size-dy*0.035,14,34));
+        this.applySettings();showHud(`字号 ${this.settings.fontSize}px`);
+      }
+      e.preventDefault();
+    });
+    const end=()=>{if(!drag)return;const moved=drag.active;drag=null;if(moved)this.saveSettings();};
+    host.addEventListener('pointerup',end);host.addEventListener('pointercancel',end);
+  }
   bindProgress(){
     const bar=this.root.querySelector('.reader-progress'),bubble=bar.querySelector('.progress-bubble');
     const ratioOf=e=>{const rect=bar.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-rect.left)/Math.max(1,rect.width)));};
@@ -174,7 +206,7 @@ export class Reader{
     const finish=e=>{if(dragging!==e.pointerId)return;const ratio=ratioOf(e);dragging=null;delete bar.dataset.drag;this.offset=Math.round(ratio*(this.text.length-1));this.layout().catch(this.onError);};
     bar.addEventListener('pointerup',finish);
     bar.addEventListener('pointercancel',()=>{dragging=null;delete bar.dataset.drag;this.paintProgress();});
-    bar.addEventListener('keydown',e=>{const step=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!step)return;e.preventDefault();
+    bar.addEventListener('keydown',e=>{const step=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!step)return;e.preventDefault();e.stopPropagation();
       const ratio=Math.max(0,Math.min(1,this.offset/Math.max(1,this.text.length-1)+step*0.01));this.offset=Math.round(ratio*(this.text.length-1));this.layout().catch(this.onError);});
   }
   bindBoundaryGesture(host,width){
